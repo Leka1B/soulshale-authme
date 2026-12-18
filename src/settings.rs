@@ -2,7 +2,8 @@
 
 use std::path::Path;
 
-use serde::{Deserialize, Serialize};
+use serde::ser::SerializeMap;
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::hash::{HashAlgorithm, HashConfig};
 
@@ -278,11 +279,43 @@ impl HookEntry {
     }
 }
 
+/// A deferred-feature table kept only so startup and migration can report its keys.
+///
+/// Values are irrelevant: any key present is reported as an unsupported setting.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct PreservedTable {
+    pub keys: Vec<String>,
+}
+
+impl Serialize for PreservedTable {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let mut map = serializer.serialize_map(Some(self.keys.len()))?;
+        for key in &self.keys {
+            map.serialize_entry(key, &"")?;
+        }
+        map.end()
+    }
+}
+
+impl<'de> Deserialize<'de> for PreservedTable {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let table = toml::Table::deserialize(deserializer)?;
+        Ok(Self {
+            keys: table.into_iter().map(|(key, _)| key).collect(),
+        })
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct DeferredSettings {
     pub backend: String,
     pub enable_premium: bool,
+    pub email: PreservedTable,
+    pub totp: PreservedTable,
+    pub captcha: PreservedTable,
+    pub antibot: PreservedTable,
+    pub geoip: PreservedTable,
 }
 
 impl Default for DatabaseSettings {
@@ -457,6 +490,11 @@ impl Default for DeferredSettings {
         Self {
             backend: "SQLITE".to_owned(),
             enable_premium: false,
+            email: PreservedTable::default(),
+            totp: PreservedTable::default(),
+            captcha: PreservedTable::default(),
+            antibot: PreservedTable::default(),
+            geoip: PreservedTable::default(),
         }
     }
 }
@@ -478,27 +516,64 @@ impl Settings {
 
     /// Checks the settings; returns warnings for accepted-but-ignored options.
     pub fn validate(&self) -> Result<Vec<String>, String> {
-        let mut warnings = Vec::new();
         if self.database.path.trim().is_empty() {
             return Err("database.path must not be empty".to_owned());
         }
-        if !self.deferred.backend.eq_ignore_ascii_case("SQLITE") {
+        if !self.uses_sqlite() {
             return Err(format!(
                 "deferred.backend {:?} is not supported; only SQLITE is available",
                 self.deferred.backend
             ));
         }
+        if self.security.min_password_length > self.security.max_password_length {
+            return Err(
+                "security.min_password_length is greater than security.max_password_length"
+                    .to_owned(),
+            );
+        }
+        if self.restrictions.min_nickname_length > self.restrictions.max_nickname_length {
+            return Err(
+                "restrictions.min_nickname_length is greater than restrictions.max_nickname_length"
+                    .to_owned(),
+            );
+        }
+        if regex::Regex::new(&self.restrictions.allowed_nickname_characters).is_err() {
+            return Err("restrictions.allowed_nickname_characters is not a valid regex".to_owned());
+        }
+        if regex::Regex::new(&self.restrictions.allowed_password_characters).is_err() {
+            return Err("restrictions.allowed_password_characters is not a valid regex".to_owned());
+        }
+        if self.messages.language.trim().is_empty() {
+            return Err("messages.language must not be empty".to_owned());
+        }
+        Ok(self.feature_warnings())
+    }
+
+    /// Non-fatal warnings for accepted, ignored or unsupported settings.
+    pub fn feature_warnings(&self) -> Vec<String> {
+        let mut warnings = Vec::new();
         if self.deferred.enable_premium {
             warnings
                 .push("deferred.enable_premium is not supported; premium is disabled".to_owned());
+        }
+        for (name, table) in [
+            ("email", &self.deferred.email),
+            ("totp", &self.deferred.totp),
+            ("captcha", &self.deferred.captcha),
+            ("antibot", &self.deferred.antibot),
+            ("geoip", &self.deferred.geoip),
+        ] {
+            if !table.keys.is_empty() {
+                warnings.push(format!(
+                    "deferred.{name} settings ({}) are not supported; ignored",
+                    table.keys.join(", ")
+                ));
+            }
         }
         if self.restrictions.hide_chat {
             warnings.push(
                 "restrictions.hide_chat is not supported; chat filtering is disabled".to_owned(),
             );
-        }
-        if self.restrictions.protect_inventory_before_login {
-            // Accepted for compatibility; no warning: it is the AuthMe default.
         }
         if self.registration.registration_type != RegistrationType::Password {
             warnings.push(format!(
@@ -533,28 +608,39 @@ impl Settings {
                 ));
             }
         }
-        if self.security.min_password_length > self.security.max_password_length {
-            return Err(
-                "security.min_password_length is greater than security.max_password_length"
-                    .to_owned(),
-            );
-        }
         if self.security.pbkdf2_rounds == 0 {
             warnings.push("security.pbkdf2_rounds is 0; using 1".to_owned());
         }
         if self.security.bcrypt_log2_rounds < 4 || self.security.bcrypt_log2_rounds > 31 {
             warnings.push("security.bcrypt_log2_rounds must be 4..=31; clamped".to_owned());
         }
-        if regex::Regex::new(&self.restrictions.allowed_nickname_characters).is_err() {
-            return Err("restrictions.allowed_nickname_characters is not a valid regex".to_owned());
-        }
-        if regex::Regex::new(&self.restrictions.allowed_password_characters).is_err() {
-            return Err("restrictions.allowed_password_characters is not a valid regex".to_owned());
-        }
-        if self.messages.language.trim().is_empty() {
-            return Err("messages.language must not be empty".to_owned());
-        }
-        Ok(warnings)
+        warnings
+    }
+
+    /// Whether the configured backend is the supported SQLite backend.
+    pub fn uses_sqlite(&self) -> bool {
+        self.deferred.backend.eq_ignore_ascii_case("SQLITE")
+    }
+
+    /// Case-insensitive membership test for `restrictions.unrestricted_names`.
+    pub fn is_unrestricted_name(&self, name: &str) -> bool {
+        self.restrictions
+            .unrestricted_names
+            .iter()
+            .any(|entry| entry.eq_ignore_ascii_case(name))
+    }
+
+    /// Case-insensitive membership test for `restrictions.unrestricted_inventories`.
+    pub fn is_unrestricted_inventory(&self, title: &str) -> bool {
+        self.restrictions
+            .unrestricted_inventories
+            .iter()
+            .any(|entry| entry.eq_ignore_ascii_case(title))
+    }
+
+    /// Serializes the settings as `config.toml` text.
+    pub fn to_toml_string(&self) -> Result<String, String> {
+        toml::to_string_pretty(self).map_err(|e| e.to_string())
     }
 
     /// Whether registration and password login may create or verify hashes.
