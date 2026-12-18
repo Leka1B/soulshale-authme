@@ -1,0 +1,77 @@
+[workspace]
+
+[package]
+name = "soulshale-authmereloaded"
+description = "AuthMeReloaded authentication for Soulshale."
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.99.0"
+license = "GPL-3.0-or-later"
+publish = false
+
+[lib]
+name = "soulshale_authmereloaded"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+soulshale-plugin = { git = "https://github.com/hthoene/soulshale", rev = "1f4a9efc40c153bf6ff74182fded982e12a1d900" }
+rusqlite = { version = "0.32", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8"
+yaml-rust2 = "0.10"
+regex = "1"
+sha2 = "0.10"
+sha1 = "0.10"
+md-5 = "0.10"
+hmac = "0.12"
+pbkdf2 = "0.12"
+argon2 = "0.5"
+bcrypt = "0.15"
+base64 = "0.22"
+getrandom = "0.2"
+log = "0.4"
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+missing_debug_implementations = "warn"
+
+[lints.clippy]
+undocumented_unsafe_blocks = "warn"
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"
+todo = "warn"
+unimplemented = "warn"
+allow_attributes_without_reason = "warn"
+pedantic = { level = "warn", priority = -1 }
+must_use_candidate = "allow"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+module_name_repetitions = "allow"
+unreadable_literal = "allow"
+many_single_char_names = "allow"
+similar_names = "allow"
+float_cmp = "allow"
+inline_always = "allow"
+case_sensitive_file_extension_comparisons = "allow"
+manual_midpoint = "allow"
+struct_excessive_bools = "allow"
+match_same_arms = "allow"
+nonminimal_bool = "allow"
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+strip = true
+panic = "unwind"
+
+[profile.release-fast]
+inherits = "release"
+lto = false
+codegen-units = 16
+incremental = false
+strip = false

@@ -1,0 +1,143 @@
+# Legacy AuthMeReloaded config.yml fixture using the real ConfigMe key paths
+# (authme-core/src/main/java/fr/xephi/authme/settings/properties/*.java).
+DataSource:
+    backend: SQLITE
+    caching: true
+    mySQLHost: 127.0.0.1
+    mySQLPort: '3306'
+    mySQLDatabase: authme
+    mySQLTablename: authme
+
+settings:
+    enablePremium: true
+    sessions:
+        enabled: true
+        timeout: 15
+    messagesLanguage: de
+    perPlayerLocale: false
+    useWelcomeMessage: false
+    broadcastWelcomeMessage: true
+    delayJoinMessage: true
+    customJoinMessage: 'Welcome %p to the server!'
+    removeJoinMessage: true
+    removeLeaveMessage: true
+    removeUnloggedLeaveMessage: true
+    applyBlindEffect: true
+    preventOtherCase: false
+    GameMode:
+        ForceSurvivalMode: true
+    restrictions:
+        allowChat: true
+        hideChat: false
+        allowCommands:
+        - /login
+        - /register
+        - /l
+        - /reg
+        - /email
+        - /captcha
+        - /2fa
+        maxRegPerIp: 2
+        minNicknameLength: 3
+        maxNicknameLength: 16
+        ForceSingleSession: false
+        ForceSpawnLocOnJoin:
+            enabled: true
+            worlds:
+            - world
+            - world_nether
+        SaveQuitLocation: true
+        AllowRestrictedUser: true
+        AllowedRestrictedUser:
+        - admin;127.0.0.1
+        banUnsafedIP: true
+        kickNonRegistered: false
+        kickOnWrongPassword: false
+        teleportUnAuthedToSpawn: true
+        allowMovement: true
+        loginTimeout: 60
+        registerTimeout: 90
+        allowedNicknameCharacters: '[a-zA-Z0-9_]*'
+        allowedMovementRadius: 50
+        ProtectInventoryBeforeLogIn: false
+        DenyTabCompleteBeforeLogin: true
+        displayOtherAccounts: false
+        spawnPriority: authme,essentials,default
+        maxLoginPerIp: 3
+        maxJoinPerIp: 4
+        noTeleport: true
+        allowedPasswordCharacters: '[!-~]*'
+    unrestrictions:
+        UnrestrictedName:
+        - builder
+        UnrestrictedInventories:
+        - chest
+    registration:
+        enabled: true
+        messageInterval: 7
+        force: false
+        type: PASSWORD
+        secondArg: NONE
+        forceKickAfterRegister: true
+        forceLoginAfterRegister: true
+        dialog:
+            showForgotPasswordButton: false
+            showBody: false
+            stackButtonsVertically: true
+            preJoin:
+                enable: false
+            postJoin:
+                enable: false
+    security:
+        passwordHash: SHA256
+        legacyHashes:
+        - MD5
+        - BCRYPT
+        - SHA1
+        minPasswordLength: 6
+        passwordMaxLength: 24
+        unsafePasswords:
+        - password
+        - qwerty
+        pbkdf2Rounds: 20000
+        doubleMD5SaltLength: 8
+
+limbo:
+    persistence:
+        type: INDIVIDUAL_FILES
+    restoreAllowFlight: ENABLE
+    restoreFlySpeed: DEFAULT
+    restoreWalkSpeed: MAX_RESTORE
+    recreateEnderPearls: false
+
+Protection:
+    enableProtection: true
+    enableProtectionRegistered: false
+    quickCommands:
+        denyCommandsBeforeMilliseconds: 2500
+
+Security:
+    tempban:
+        enableTempban: true
+        maxLoginTries: 5
+        tempbanLength: 10
+        minutesBeforeCounterReset: 30
+        customCommand: 'kick %p Tempbanned'
+    captcha:
+        useCaptcha: true
+        maxLoginTry: 3
+        captchaLength: 6
+        captchaCountReset: 60
+        requireForRegistration: true
+
+Email:
+    mailSMTP: smtp.example.com
+
+Hooks:
+    useEssentialsMotd: true
+
+ExternalBoardOptions:
+    bCryptLog2Round: 11
+
+MySQL:
+    use: false

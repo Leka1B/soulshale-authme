@@ -1,0 +1,10 @@
+id = "authme"
+name = "AuthMeReloaded"
+version = "1.0.0"
+api = "1.3"
+library = "soulshale_authmereloaded"
+threading = "concurrent"
+sleep-safe = true
+description = "Authentication, registration and protection for Soulshale, compatible with AuthMeReloaded data."
+authors = ["AuthMeReloaded contributors"]
+website = "https://github.com/AuthMe/AuthMeReloaded"

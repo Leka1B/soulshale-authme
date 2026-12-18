@@ -1,0 +1,132 @@
+# AuthMeReloaded configuration for Soulshale.
+# Defaults match AuthMeReloaded. Existing plugins/AuthMe/config.yml is migrated once on first start.
+
+[database]
+# SQLite file inside plugins/authme/.
+path = "authme.db"
+# Accepted for compatibility; ignored.
+caching = true
+
+[restrictions]
+allow_chat = false
+hide_chat = false
+allow_commands = [
+  "/login",
+  "/log",
+  "/l",
+  "/register",
+  "/reg",
+  "/email",
+  "/captcha",
+  "/2fa",
+  "/totp",
+]
+max_reg_per_ip = 1
+min_nickname_length = 3
+max_nickname_length = 16
+force_single_session = true
+force_spawn_on_join = false
+force_spawn_worlds = ["world", "world_nether", "world_the_end"]
+save_quit_location = false
+allow_restricted_user = false
+allowed_restricted_users = []
+ban_unsafed_ip = false
+kick_non_registered = false
+kick_on_wrong_password = true
+teleport_unauthed_to_spawn = false
+allow_movement = false
+login_timeout = 30
+register_timeout = 30
+allowed_nickname_characters = "[a-zA-Z0-9_]*"
+allowed_movement_radius = 100
+protect_inventory_before_login = true
+deny_tab_complete_before_login = false
+display_other_accounts = true
+spawn_priority = "authme,essentials,cmi,multiverse,default"
+max_login_per_ip = 0
+max_join_per_ip = 0
+no_teleport = false
+allowed_password_characters = "[!-~]*"
+force_survival_mode = false
+unrestricted_names = []
+unrestricted_inventories = []
+
+[registration]
+enabled = true
+message_interval = 5
+force = true
+type = "PASSWORD"
+second_arg = "CONFIRMATION"
+force_kick_after_register = false
+force_login_after_register = false
+use_welcome_message = true
+broadcast_welcome_message = false
+delay_join_message = false
+custom_join_message = ""
+remove_join_message = false
+remove_leave_message = false
+remove_unlogged_leave_message = false
+apply_blind_effect = false
+prevent_other_case = true
+post_join_dialog = true
+dialog_show_body = true
+dialog_stack_buttons_vertically = false
+
+[limbo]
+persistence = true
+restore_allow_flight = "RESTORE"
+restore_fly_speed = "RESTORE_NO_ZERO"
+restore_walk_speed = "RESTORE_NO_ZERO"
+recreate_ender_pearls = true
+
+[sessions]
+enabled = false
+timeout_minutes = 10
+
+[security]
+password_hash = "SHA256"
+legacy_hashes = []
+min_password_length = 5
+max_password_length = 30
+unsafe_passwords = ["123456", "password", "qwerty", "12345", "54321", "123456789", "help"]
+pbkdf2_rounds = 10000
+double_md5_salt_length = 8
+bcrypt_log2_rounds = 12
+
+[security.tempban]
+enable = false
+max_login_tries = 10
+tempban_length_minutes = 480
+minutes_before_counter_reset = 480
+custom_command = ""
+
+[messages]
+language = "en"
+per_player_locale = true
+
+[protection.quick_commands]
+deny_before_ms = 1000
+
+[hooks]
+use_essentials_motd = false
+on_join = []
+on_login = []
+on_session_login = []
+on_first_login = []
+on_register = []
+on_unregister = []
+on_logout = []
+
+[deferred]
+backend = "SQLITE"
+enable_premium = false
+
+[deferred.email]
+
+[deferred.totp]
+
+[deferred.captcha]
+
+[deferred.antibot]
+
+[deferred.geoip]

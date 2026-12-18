@@ -1,0 +1,618 @@
+{
+  "source": "AuthMeReloaded authme-core/src/test/java/fr/xephi/authme/security/crypts/*Test.java; DOUBLE_SHA512/SALTEDSHA256/PLAINTEXT generated with JDK 21 MessageDigest; ARGON2ID generated with reference Argon2id implementation (testing/memory_cost 65536, time_cost 2, parallelism 1)",
+  "username": "Test_Player00",
+  "passwords": [
+    "password",
+    "PassWord1",
+    "&^%te$t?Pw@_",
+    "âË_3(íù*"
+  ],
+  "bogus_hashes": [
+    "",
+    "test",
+    "$t$test$",
+    "$SHA$Test$$$$",
+    "$$$$$",
+    "asdfg:hjkl",
+    "::test",
+    "~#$#~~~#$#~",
+    "d41d8cd98f00b204e9800998ecf427e",
+    "$2y$7a$da641e404b982ed"
+  ],
+  "vectors": {
+    "ARGON2": [
+      {
+        "hash": "$argon2i$v=19$m=65536,t=2,p=1$dOP8NiXsPTcMgzI4Z8Rbew$ShdowtoTEWTL5UTFz1UgQOigb9JOlm4ZxWPA6WbIeUw",
+        "salt": null
+      },
+      {
+        "hash": "$argon2i$v=19$m=65536,t=2,p=1$amZHbPfgc5peKd/4w1AI1g$Q2PUiOVw47TACijP57U0xf7QfiZ00HV4eFzMDA6yKRE",
+        "salt": null
+      },
+      {
+        "hash": "$argon2i$v=19$m=65536,t=2,p=1$58v7dWNn9/bpD00QLzSebw$7cMC7p0qceE3Mgf2yQp4X7c+UkO9oyJwQ7S6XTBubNs",
+        "salt": null
+      },
+      {
+        "hash": "$argon2i$v=19$m=65536,t=2,p=1$93OSU71DgBOzpmhti7+6rQ$sSSI6QQQdoG9DlGwLjYz576kTek89nwr9CyNpy6bsL0",
+        "salt": null
+      }
+    ],
+    "ARGON2ID": [
+      {
+        "hash": "$argon2id$v=19$m=65536,t=2,p=1$AAECAwQFBgcICQoLDA0ODw$P94AI+nJBlLtrBR4SXHkJY4IR1G84AtZZdmVxjmxXP8",
+        "salt": null
+      },
+      {
+        "hash": "$argon2id$v=19$m=65536,t=2,p=1$EBESExQVFhcYGRobHB0eHw$wJ0CfhLIXN3VVMKrHgdVwgkEhTv0zGCAEpx8bXjh2W8",
+        "salt": null
+      },
+      {
+        "hash": "$argon2id$v=19$m=65536,t=2,p=1$YXV0aG1lLWZpeHR1cmUh$m47cSIsC3eJL7qZ9DCXjFEApx3vK73XmxIPxneDykkQ",
+        "salt": null
+      },
+      {
+        "hash": "$argon2id$v=19$m=65536,t=2,p=1$MDEyMzQ1Njc4OWFiY2RlZg$+IjcXNNLF1ZQh5feXK6lxHcx59043+fbudnrEmdy14I",
+        "salt": null
+      }
+    ],
+    "BCRYPT": [
+      {
+        "hash": "$2a$10$6iATmYgwJVc3YONhVcZFve3Cfb5GnwvKhJ20r.hMjmcNkIT9.Uh9K",
+        "salt": null
+      },
+      {
+        "hash": "$2a$10$LOhUxhEcS0vgDPv/jkXvCurNb7LjP9xUlEolJGk.Uhgikqc6FtIOi",
+        "salt": null
+      },
+      {
+        "hash": "$2a$10$j9da7SGiaakWhzIms9BtwemLUeIhSEphGUQ3XSlvYgpYsGnGCKRBa",
+        "salt": null
+      },
+      {
+        "hash": "$2a$10$mkmO3SNzQT/SA5fG/8P8PePz/DI/kKpIH8vd1Owf/fQfFu6F0QyWO",
+        "salt": null
+      }
+    ],
+    "BCRYPT2Y": [
+      {
+        "hash": "$2y$10$da641e404b982edf1c7c0uTU9BcKzfA2vWKV05q6r.dCvm/93wqVK",
+        "salt": null
+      },
+      {
+        "hash": "$2y$10$e52c48a76f5b86f5da899uiK/HYocyPsfQXESNbP278rIz08LKEP2",
+        "salt": null
+      },
+      {
+        "hash": "$2y$10$be6f11548dc5fb4088410ONdC0dXnJ04y1RHcJh5fVF3XK5d.qgqK",
+        "salt": null
+      },
+      {
+        "hash": "$2y$10$a8097db1fa4423b93f1b2eF6rMAGFkSX178fpROf/OvCFtrDebp6K",
+        "salt": null
+      }
+    ],
+    "CMW": [
+      {
+        "hash": "1619d7adc23f4f633f11014d2f22b7d8",
+        "salt": null
+      },
+      {
+        "hash": "c651798d2d9da38f86654107ae60c86a",
+        "salt": null
+      },
+      {
+        "hash": "1fff869a744700cdb623a403c46e93ea",
+        "salt": null
+      },
+      {
+        "hash": "6436230e0effff37af79302147319dda",
+        "salt": null
+      }
+    ],
+    "CRAZYCRYPT1": [
+      {
+        "hash": "d5c76eb36417d4e97ec62609619e40a9e549a2598d0dab5a7194fd997a9305af78de2b93f958e150d19dd1e7f821043379ddf5f9c7f352bf27df91ae4913f3e8",
+        "salt": null
+      },
+      {
+        "hash": "49c63f827c88196871e344e589bd46cc4fa6db3c27801bbad5374c0d216381977627c1d76f2114667d5dd117e046f7493eb06e4f461f4f848aa08f6f40a3e934",
+        "salt": null
+      },
+      {
+        "hash": "6fefb0233bab6e6efb9c16f82cb0d8f569488905e2dae0e7c9dde700e7363da67213d37c44bc15f4a05854c9c21e5688389d416413c7309398aa96cb1f341d08",
+        "salt": null
+      },
+      {
+        "hash": "46f51cde7657fdec9848bad0fd8e7fb97783cf5335f94dbb5260899ab0b04022a52d651b1c45345328850178e7165308c8c213040b0864de66018a0b769d37cb",
+        "salt": null
+      }
+    ],
+    "DOUBLEMD5": [
+      {
+        "hash": "696d29e0940a4957748fe3fc9efd22a3",
+        "salt": null
+      },
+      {
+        "hash": "c77aa2024d9fb7233a2872452d601aba",
+        "salt": null
+      },
+      {
+        "hash": "fbd5790af706ec19f8a7ef161878758b",
+        "salt": null
+      },
+      {
+        "hash": "cf3b0b6c6c7a4da95019634fb732aaf0",
+        "salt": null
+      }
+    ],
+    "DOUBLE_SHA512": [
+      {
+        "hash": "c92cb367c29a9563b5e9287e096818a0fb22395882ba5d2465a2b18b2dbc0f507eec7603488d1da5ed9f6aec4684731c14baafcd487b9e360c200184cacf4e54",
+        "salt": "0123456789abcdef0123456789abcdef"
+      },
+      {
+        "hash": "950668b5cdf9b4db3bd1d1949430912aa246687ffda64a8480d32b992101ae52cf44019939f2bcccd3fcef479e155a85193d67a4247c878829ad67f468ac4700",
+        "salt": "fedcba9876543210fedcba9876543210"
+      },
+      {
+        "hash": "a8639aca70155ed2fae962a79e8b655c54763a8c38bdb37d6a4817a2e5077072ce293d0bfe3e47dcd916a7ff1f5b08aec35a42b06b02e62e7cf7ca6ecdd2202d",
+        "salt": "a1b2c3d4e5f60718293a4b5c6d7e8f90"
+      },
+      {
+        "hash": "93dd22d938d2350d73174ec2cc600c7a0ca69a9da777dacf6b229d8adc59b64f2e1711323a9faea1f031050c5638b0e5e675b15cc5474ae15e0df74eb6182baa",
+        "salt": "00112233445566778899aabbccddeeff"
+      }
+    ],
+    "IPB3": [
+      {
+        "hash": "f8ecea1ce42b5babef369ff7692dbe3f",
+        "salt": "1715b"
+      },
+      {
+        "hash": "40a93731a931352e0619cdf09b975040",
+        "salt": "ba91c"
+      },
+      {
+        "hash": "a77ca982373946d5800430bd2947ba11",
+        "salt": "a7725"
+      },
+      {
+        "hash": "383d7b9e2b707d6e894ec7b30e3032c3",
+        "salt": "fa9fd"
+      }
+    ],
+    "IPB4": [
+      {
+        "hash": "$2a$13$leEvXu77OIwPwNvtZIJvaeAx8EItGHuR3nIlq8416g0gXeJaQdrr2",
+        "salt": "leEvXu77OIwPwNvtZIJval"
+      },
+      {
+        "hash": "$2a$13$xyTTP9zhQQtRRKIJPv5AuuOGJ6Ni9FLbDhcuIAcPjt3XzCxIWe3Uu",
+        "salt": "xyTTP9zhQQtRRKIJPv5Au3"
+      },
+      {
+        "hash": "$2a$13$rGBrqErm9DZyzbxIGHlgf.xfA15/4d5Ay/TK.3y9lG3AljcoG9Lsi",
+        "salt": "rGBrqErm9DZyzbxIGHlgfN"
+      },
+      {
+        "hash": "$2a$13$18dKXZLoGpeHHL81edM9HuipiUcMjn5VDJHlxwRUMRXfJ1b.ZQrJ.",
+        "salt": "18dKXZLoGpeHHL81edM9H6"
+      }
+    ],
+    "JOOMLA": [
+      {
+        "hash": "b18c99813cd96df3a706652f47177490:377c4aaf92c5ed57711306909e6065ca",
+        "salt": null
+      },
+      {
+        "hash": "c5af71da91a8841d95937ba24a5b7fdb:07068e5850930b794526a614438cafc7",
+        "salt": null
+      },
+      {
+        "hash": "f5fccd5166af7080833d7c7a6a531295:7cb6eeabcfac67ffe1341ec43375a9e6",
+        "salt": null
+      },
+      {
+        "hash": "dce946c6864d2223caeed9d80f356bcc:0c55fa3eca8c42557a989700ac1c4b8e",
+        "salt": null
+      }
+    ],
+    "MD5": [
+      {
+        "hash": "5f4dcc3b5aa765d61d8327deb882cf99",
+        "salt": null
+      },
+      {
+        "hash": "f2126d405f46ed603ff5b2950f062c96",
+        "salt": null
+      },
+      {
+        "hash": "0833dcd2bc741f90c46bbac5498fd08f",
+        "salt": null
+      },
+      {
+        "hash": "d1accd961cb7b688c87278191c1dfed3",
+        "salt": null
+      }
+    ],
+    "MD5VB": [
+      {
+        "hash": "$MD5vb$bd9832fffa287321$5006d371fcb813f2347987f902a024ad",
+        "salt": null
+      },
+      {
+        "hash": "$MD5vb$5e492c1166b5a828$c954fa5ee561700a097826971653b57f",
+        "salt": null
+      },
+      {
+        "hash": "$MD5vb$3ec43cd46a61d70b$59687c0976f2e327b1245c8063f7008c",
+        "salt": null
+      },
+      {
+        "hash": "$MD5vb$2fb6bf22929e3127$a7155b88e2899561fe16b14ccdb0d935",
+        "salt": null
+      }
+    ],
+    "MYBB": [
+      {
+        "hash": "57c7a16d860833db5030738f5a465d2b",
+        "salt": "acdc14e6"
+      },
+      {
+        "hash": "08fbdf721f2c42d9780b7d66df0ba830",
+        "salt": "792fd7fb"
+      },
+      {
+        "hash": "d602f38fb59ad9e185d5604f5d4ddb36",
+        "salt": "4b5534a4"
+      },
+      {
+        "hash": "b3c39410d0ab8ae2a65c257820797fad",
+        "salt": "e5a6cb14"
+      }
+    ],
+    "PBKDF2": [
+      {
+        "hash": "pbkdf2_sha256$10000$b25801311edf$093E38B16DFF13FCE5CD64D5D888EE6E0376A3E572FE5DA6749515EA0F384413223A21C464B0BE899E64084D1FFEFD44F2AC768453C87F41B42CC6954C416900",
+        "salt": null
+      },
+      {
+        "hash": "pbkdf2_sha256$10000$fe705da06c57$A41527BD58FED9C9E6F452FC1BA8B0C4C4224ECC63E37F71EB1A0865D2AB81BBFEBCA9B7B6A6E8AEF4717B43F8EB6FB4EDEFFBB399D9D991EF7E23013595BAF0",
+        "salt": null
+      },
+      {
+        "hash": "pbkdf2_sha256$10000$05603593cdda$1D30D1D90D826C866755969F06C312E21CC3E8DA0B777E2C764700E4E1FD890B731FAF44753D68F3FC025D3EAA709E800FBF2AF61DB23464311FCE7D35353A30",
+        "salt": null
+      },
+      {
+        "hash": "pbkdf2_sha256$10000$fb944d66d754$F7E3BF8CB07CE3B3C8C5C534F803252F7B4FD58832E33BA62BA46CA06F23BAE12BE03A9CB5874BCFD4469E42972406F920E59F002247B23C22A8CF3D0E7BFFE0",
+        "salt": null
+      }
+    ],
+    "PBKDF2BASE64": [
+      {
+        "hash": "pbkdf2$4128$JddgMm9rNhbYNfEmf4pOKA==$9Q7QyaEDhqAj8KfF7FdPRq6f9uAWhMwioKvzAWMxSu8=",
+        "salt": null
+      },
+      {
+        "hash": "pbkdf2$4128$obLD1OX2p7jJ0OHyo7TF1g==$dyEnM1cYBRhXl0bDgxfQ3p7Jecj4VerT1Vsag5HJTmo=",
+        "salt": null
+      },
+      {
+        "hash": "pbkdf2$4128$3q2+78r+AQIDBAUGBwgJCg==$L1stW/OuuWuLfFiEqpOSumXwSJROYDUwSDfiU/7CkYA=",
+        "salt": null
+      },
+      {
+        "hash": "pbkdf2$4128$AQIDBAUGBwgJCgsMDQ4PEA==$djo4l/sF2mo7hNBflk/JZNFURfNbYDT2KUjJ4n1K/8Y=",
+        "salt": null
+      }
+    ],
+    "PBKDF2DJANGO": [
+      {
+        "hash": "pbkdf2_sha256$15000$50a7ff2d7e00$t7Qx2CfzMhGEbyCa3Wk5nJvNjj3N+FdxhpwJDerl4Fs=",
+        "salt": null
+      },
+      {
+        "hash": "pbkdf2_sha256$15000$f9d8a58f3fe2$oMqmMGuJetdubW0cpubmT8CltQLjHT+L2GuwKsaWLx8=",
+        "salt": null
+      },
+      {
+        "hash": "pbkdf2_sha256$15000$1170bc7a31f5$Ex/2aQsXm4kogLIYARpUPn04ccK5LYYjyVPpl32ALjE=",
+        "salt": null
+      },
+      {
+        "hash": "pbkdf2_sha256$15000$c029bd67eea4$Hfw992SL2WtYQ6g2WLdxA09hbmMDwjrr/Z+uUggbxwo=",
+        "salt": null
+      }
+    ],
+    "PHPBB": [
+      {
+        "hash": "$2a$10$1rnuna3GBduBy1NQuOpnWODqBfl8CZHeULuBThNfAvkOYDRRQR1Zi",
+        "salt": null
+      },
+      {
+        "hash": "$2a$10$F6LVgXa8.t95H0Fikr6nG.aEMgIQRXlFpzMvAjbO7ag3fny9GGS3i",
+        "salt": null
+      },
+      {
+        "hash": "$2a$10$ex57hkfuMLwYsdG8ru/4teh48kHCSv0HPLPjhhHsEB3NqXiOi7RQS",
+        "salt": null
+      },
+      {
+        "hash": "$2a$10$2B/HAJ3MeoxGQgqLM6GDlOBqd.2uzLPi1VznXlrXcayLixSaRIWqC",
+        "salt": null
+      }
+    ],
+    "PHPFUSION": [
+      {
+        "hash": "f7a606c4eb3fcfbc382906476e05b06f21234a77d1a4eacc0f93f503deb69e70",
+        "salt": "6cd1c97c55cb"
+      },
+      {
+        "hash": "8a9b7bb706a3347e5f684a7cb905bfb26b9a0d099358064139ab3ed1a66aeb2b",
+        "salt": "d6012370b73f"
+      },
+      {
+        "hash": "43f2f23f44c8f89e2dbf06050bc8c77dbcdf71a7b5d28c87ec657d474e63d62d",
+        "salt": "f75400a209a4"
+      },
+      {
+        "hash": "4e7f4eb7e3653d7460f1cf590def4153c6fcdf8b8e16fb95538fdf9e54a95245",
+        "salt": "d552e0f5b23a"
+      }
+    ],
+    "PLAINTEXT": [
+      {
+        "hash": "password",
+        "salt": null
+      },
+      {
+        "hash": "PassWord1",
+        "salt": null
+      },
+      {
+        "hash": "&^%te$t?Pw@_",
+        "salt": null
+      },
+      {
+        "hash": "??_3(??*",
+        "salt": null
+      }
+    ],
+    "ROYALAUTH": [
+      {
+        "hash": "5d21ef9236896bc4ac508e524e2da8a0def555dac1cdfc7259d62900d1d3f553826210c369870673ae2cf1c41abcf4f92670d76af1db044d33559324f5c2a339",
+        "salt": null
+      },
+      {
+        "hash": "ecc685f4328bc54093c086ced66c5c11855e117ea22940632d5c0f55fff84d94bfdcc74e05f5d95bbdd052823a7057910748bc1c7a07af96b3e86731a4f11794",
+        "salt": null
+      },
+      {
+        "hash": "2c0b4674f7c2c266db13ae4382cbeee3083167a774f6e73793a6268a0b8b2c3c6b324a99596f4a7958e58c5311c77e25975a3b517ce17adfc4eaece821e3dd19",
+        "salt": null
+      },
+      {
+        "hash": "f7bdc87552f7f7d19b68de5e6be6e48f4a6f277d9a5b00f470958062ab3a82b6c62ab8df86ef38636a632e10ef7bf8e3b5cafe8af53bb628919a84676ee0b4b7",
+        "salt": null
+      }
+    ],
+    "SALTED2MD5": [
+      {
+        "hash": "9f3d13dc01a6fe61fd669954174399f3",
+        "salt": "9b5f5749"
+      },
+      {
+        "hash": "b28c32f624a4eb161d6adc9acb5bfc5b",
+        "salt": "f750ba32"
+      },
+      {
+        "hash": "38dcb83cc68424afe3cda012700c2bb1",
+        "salt": "eb2c3394"
+      },
+      {
+        "hash": "ad25606eae5b760c8a2469d65578ac39",
+        "salt": "04eee598"
+      }
+    ],
+    "SALTEDSHA256": [
+      {
+        "hash": "db4a2b9e13a5b84c2c01a95e937ae816f9065ccb03f01f6cedc1baf310fe9ec9",
+        "salt": "0123456789abcdef0123456789abcdef"
+      },
+      {
+        "hash": "da8a6a04805f2f67e88f577624ad8b9427927a86b04231ec3537a8360d2e366b",
+        "salt": "fedcba9876543210fedcba9876543210"
+      },
+      {
+        "hash": "68e63de6d862cc1ac35b5d5148552b0a359b48b53d425c2a6a90a089ea860f72",
+        "salt": "a1b2c3d4e5f60718293a4b5c6d7e8f90"
+      },
+      {
+        "hash": "dce3df3da145eb704b6f044127e4f7158173743aef799329da4254a48f2a7915",
+        "salt": "00112233445566778899aabbccddeeff"
+      }
+    ],
+    "SALTEDSHA512": [
+      {
+        "hash": "dea7a37cecf5384ae8e347fd1411efb51364b6ba1b328695de3b354612c1d7010807e8b7051c40f740e498490e1f133e2c2408327d13fbdd68e1b1f6d548e624",
+        "salt": "29f8a3c52147f987fee7ba3e0fb311bd"
+      },
+      {
+        "hash": "7c06225aac574d2dc7c81a2ed306637adf025715f52083e05bdab014faaa234e24a97d0e69ea0108dfa77cc9228e58be319ee677e679b5d1ad168d40e50a42f6",
+        "salt": "8ea37b85d020b98f60c0fe9b8ec9296c"
+      },
+      {
+        "hash": "55711adbe03c9616f3505f0d57077fdd528c32243eb6f9840c1a6ff9e553940d6b89790750ebd52ebda63ca793fbe9980d54057af40836820c648750fe22d49c",
+        "salt": "9f58079631ef21d32b4710694f1f461b"
+      },
+      {
+        "hash": "29dc5be8702975ea4563ed3de5b145e2d2f1c37ae661bbe0d3e94d964402cf09d539d65f3b90ff6921ea3d40727f76fb38fb34d1e5c2d62238c4e0203efc372f",
+        "salt": "048bb76168265d906f1fd1f81d0616a9"
+      }
+    ],
+    "SHA1": [
+      {
+        "hash": "5baa61e4c9b93f3f0682250b6cf8331b7ee68fd8",
+        "salt": null
+      },
+      {
+        "hash": "285d0c707f9644b75e1a87a62f25d0efb56800f0",
+        "salt": null
+      },
+      {
+        "hash": "a42ef8e61e890af80461ca5dcded25cbfcf407a4",
+        "salt": null
+      },
+      {
+        "hash": "64a8fb6e043105ba6cf3f2d63d59ca24d80aabbb",
+        "salt": null
+      }
+    ],
+    "SHA256": [
+      {
+        "hash": "$SHA$11aa0706173d7272$dbba96681c2ae4e0bfdf226d70fbbc5e4ee3d8071faa613bc533fe8a64817d10",
+        "salt": null
+      },
+      {
+        "hash": "$SHA$3c72a18a29b08d40$8e50a7a4f69a80f4893dc921eac84bd74b3f9ebfa22908302c9965eac3aa45e5",
+        "salt": null
+      },
+      {
+        "hash": "$SHA$584cea1cfab90030$adc006330e73d81e463fe02a4fe9b17bdbbcc05955bff72fb27cf2089f0b3859",
+        "salt": null
+      },
+      {
+        "hash": "$SHA$0b503d90dd9949d4$ba70c330242e0daa9a154ec9f4cce7f01dd05aff489d37c653e36a507c74d84f",
+        "salt": null
+      }
+    ],
+    "SHA512": [
+      {
+        "hash": "b109f3bbbc244eb82441917ed06d618b9008dd09b3befd1b5e07394c706a8bb980b1d7785e5976ec049b46df5f1326af5a2ea6d103fd07c95385ffab0cacbc86",
+        "salt": null
+      },
+      {
+        "hash": "ae9942149995a8171391625b36da134d5e288c721650d7c8d2d464fb49a49f3f551e4916ab1e097d9dd1201b01d69b1dccdefa3d2524a66092fb61b3df6e7e71",
+        "salt": null
+      },
+      {
+        "hash": "8c4f3df78db191142d819a72c16058b9e1ea41ae9b1649e1184eb89e30344c51c9c71039c483cf2f1b76b51480d8459d7eb3cfbaa24b07f2041d1551af4ead75",
+        "salt": null
+      },
+      {
+        "hash": "9db561d04daa6086538444181f1a2ed180bbc5191df2a50c5c1be0c62b510e1dc32936c259e7138d4aa544ce5b60820fa4ead0362aeef730f86d360dc325d824",
+        "salt": null
+      }
+    ],
+    "SMF": [
+      {
+        "hash": "9b361c66977bb059d460a20d3c21fb3394772df5",
+        "salt": null
+      },
+      {
+        "hash": "31a560bdd095a837945d46add1605108ba87b268",
+        "salt": null
+      },
+      {
+        "hash": "8d4b84544e0891be8c183fe9b1003cfac18c51a1",
+        "salt": null
+      },
+      {
+        "hash": "03cca5af1eb0a93be47777651b2e7be4fd5d537d",
+        "salt": null
+      }
+    ],
+    "WBB3": [
+      {
+        "hash": "8df818ef7d56075ab2744f74b98ad68a375ccac4",
+        "salt": "b7415b355492ea60314f259a35733a3092c03e3f"
+      },
+      {
+        "hash": "106da5cf5df92cb845e12cf62cbdb5235b6dc693",
+        "salt": "6110f19b2b52910dccf592a19c59126873f42e69"
+      },
+      {
+        "hash": "940a9fb7acec0178c6691e8b3c14bd7d789078b1",
+        "salt": "f9dd501ff3d1bf74904f9e89649e378429af56e7"
+      },
+      {
+        "hash": "0fa12e8d96c9e95f73aa91f3b76f8cdc815ec8a5",
+        "salt": "736be8669f6159ddb2d5b47a3e6428cdb8b324de"
+      }
+    ],
+    "WBB4": [
+      {
+        "hash": "$2a$08$7DGr.wROqEPe0Z3XJS7n5.k.QWehovLHbpI.UkdfRb4ns268WsR6C",
+        "salt": null
+      },
+      {
+        "hash": "$2a$08$yWWVUA4PB4mqW.0wyIvV3OdoH492HuLk5L3iaqUrpRK2.2zn08d/K",
+        "salt": null
+      },
+      {
+        "hash": "$2a$08$EHXUFt7bTT9Fnsu22KWvF.QDssiosV8YzH8CyWqulB/ckOA7qioJG",
+        "salt": null
+      },
+      {
+        "hash": "$2a$08$ZZu5YH4zwpk0cr2dOYZpF.CkTKMvCBOAtTbAH7AwnOiL.n0mWkgDC",
+        "salt": null
+      }
+    ],
+    "WORDPRESS": [
+      {
+        "hash": "$P$B9wyjxuU4yrfjnnHNGSzH9ti9CC0Os1",
+        "salt": null
+      },
+      {
+        "hash": "$P$BjzPjjzPjjkRzvGGRTyYu0sNqcz6Ci0",
+        "salt": null
+      },
+      {
+        "hash": "$P$BjzPjjzPjrAOyB1V0WFdpisgCTFx.N/",
+        "salt": null
+      },
+      {
+        "hash": "$P$BjzPjxxyjp2QdKcab/oTW8l/W0AgE21",
+        "salt": null
+      }
+    ],
+    "WORDPRESS68": [
+      {
+        "hash": "$wp$2y$10$Sd3wTap4FgvXoMtgmavCUuRzWLgnTyJxRsjQ0gGfdy8CRfQZK6TXe",
+        "salt": null
+      },
+      {
+        "hash": "$wp$2y$10$nGQi2hxxD2cjWyaQh6cORe0kil0/4W3LPurKwfSG8uxR/oigJ/jqe",
+        "salt": null
+      },
+      {
+        "hash": "$wp$2y$10$7lAEb3C8bS6hltZWznhhVOOtJIQ9BfrI9NFRiRvIeDM83GOv4MzMi",
+        "salt": null
+      },
+      {
+        "hash": "$wp$2y$10$JyXpUo8Gh8EdOQasE/1nHeGhaPiwmSK2egy7ojY47VQugJSRFP1Qy",
+        "salt": null
+      }
+    ],
+    "XFBCRYPT": [
+      {
+        "hash": "$2a$10$UtuON/ZG.x8EWG/zQbryB.BHfQVrfxk3H7qykzP.UJQ8YiLjZyfqq",
+        "salt": null
+      },
+      {
+        "hash": "$2a$10$Q.ocUo.YtHTdI4nu3pcpKun6BILcmWHm541ANULucmuU/ps1QKY4K",
+        "salt": null
+      },
+      {
+        "hash": "$2a$10$yHjm02.K4HP5iFU1F..yLeTeo7PWZVbKAr/QGex5jU4.J3mdq/uuO",
+        "salt": null
+      },
+      {
+        "hash": "$2a$10$joIayhGStExKWxNbiqMMPOYFSpQ76HVNjpOB7.QwTmG5q.TiJJ.0e",
+        "salt": null
+      }
+    ]
+  }
+}

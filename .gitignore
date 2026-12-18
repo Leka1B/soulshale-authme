@@ -1,0 +1,6 @@
+/target
+/plugins
+*.db*
+!tests/fixtures/**/*.db
+.worktrees/
+*.soul

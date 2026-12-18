@@ -1,0 +1,23 @@
+# Java does not fuse multiply and add: a fused `mul_add` changes the rounding and breaks the
+# bit-exact Vanilla parity of world generation, light and physics (invariant I5).
+disallowed-methods = [
+    { path = "f32::mul_add", reason = "Java does not fuse multiply-add; keep Vanilla's rounding" },
+    { path = "f64::mul_add", reason = "Java does not fuse multiply-add; keep Vanilla's rounding" },
+    # Every server thread gets the same fixed stack (plugin and JVM code may run on any of them).
+    { path = "std::thread::spawn", reason = "use soulshale_platform::thread::named: a fixed stack on every system" },
+    { path = "std::thread::Builder::new", reason = "use soulshale_platform::thread::named: a fixed stack on every system" },
+    { path = "std::thread::Builder::stack_size", reason = "soulshale_platform::thread::named sets the stack of every thread" },
+    { path = "tokio::runtime::Builder::new_multi_thread", reason = "its threads need thread_stack_size(soulshale_platform::thread::STACK)" },
+]
+# Clean code: tests may unwrap, expect and panic; functions stay short.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+too-many-lines-threshold = 150
+# Proper names that are no code: doc comments write them without backticks.
+doc-valid-idents = [
+    "..",
+    "VarInt", "VarInts", "VarLong", "RakNet", "NetherNet", "CraftBukkit", "BungeeCord", "GeyserMC",
+    "ViaVersion", "ProtocolLib", "GameSpy4", "PlayFab", "SplitMix64", "SipHash", "HotSpot", "JaCoCo",
+    "OpenID", "MoLang", "ImageMagick", "SoA",
+]
