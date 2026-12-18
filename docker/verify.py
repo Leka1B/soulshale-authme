@@ -536,24 +536,22 @@ def scenario_migration(args: argparse.Namespace, checks: Checks) -> None:
 
     hashes = json.loads((args.repo / "tests" / "fixtures" / "hashes.json").read_text(encoding="utf-8"))
     assert hashes["passwords"][0] == "password"
-    # loadbot names bots <prefix>00000, so seed bot-name rows with the fixture hashes.
+    # loadbot names bots <prefix>00000; the fixture DB ships known-password rows
+    # sha00000 (SHA256), md500000 (MD5) and bcry00000 (BCrypt), all "password".
     legacy_db = legacy_dst / "authme.db"
     with sqlite3.connect(legacy_db) as conn:
-        bobby = conn.execute(
-            "SELECT password FROM authme WHERE username = 'bobby' COLLATE NOCASE"
-        ).fetchone()[0]
-        seed = [
-            ("sha00000", bobby, "127.0.0.1"),
-            ("md500000", hashes["vectors"]["MD5"][0]["hash"], "127.0.0.1"),
-            ("bcry00000", hashes["vectors"]["BCRYPT"][0]["hash"], "127.0.0.1"),
-        ]
-        for username, password, ip in seed:
-            conn.execute(
-                "INSERT INTO authme (username, password, ip, lastlogin, x, y, z, world, email, isLogged, realname) "
-                "VALUES (?, ?, ?, 0, 0.0, 0.0, 0.0, 'world', 'your@email.com', 0, ?)",
-                (username, password, ip, username),
+        seeded = {
+            row[0].lower(): row[1]
+            for row in conn.execute(
+                "SELECT username, password FROM authme WHERE lower(username) IN ('sha00000', 'md500000', 'bcry00000')"
             )
-        conn.commit()
+        }
+    checks.require(
+        "fixture has known-password SHA256/BCrypt/MD5 rows",
+        seeded.get("sha00000") == hashes["vectors"]["SHA256"][0]["hash"]
+        and seeded.get("md500000") == hashes["vectors"]["MD5"][0]["hash"]
+        and seeded.get("bcry00000") == hashes["vectors"]["BCRYPT"][0]["hash"],
+    )
     legacy_before = sha256_tree(legacy_dst)
 
     server = bot = None
@@ -584,7 +582,7 @@ def scenario_migration(args: argparse.Namespace, checks: Checks) -> None:
         else:
             checks.check("tomllib available for migrated config assertions", False, "Python < 3.11")
 
-        for prefix, password, expected in (("sha", "password", None), ("md5", "password", "$SHA$"), ("bcry", "password", None)):
+        for prefix, password, expected in (("sha", "password", None), ("md5", "password", "$SHA$"), ("bcry", "password", "$SHA$")):
             bot = Bot(args, "migration", prefix=prefix)
             join(server, bot)
             checks.require(f"{prefix}: login prompt", bot.wait_text("/login", 15))

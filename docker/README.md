@@ -76,13 +76,13 @@ runs. Server data and logs stay under `docker/work/` for inspection; delete them
   player, sets spawn and first spawn through `/authme setspawn` and `/authme setfirstspawn` as
   op, quits, stops, checks the DB has the quit location and session flag, restarts and checks
   that the session resumes and `spawn.yml` survived.
-- **migration**: copies `tests/fixtures/legacy/AuthMe/` to `plugins/AuthMe/` before first start
-  and seeds three bot-name rows in the copied legacy DB using fixture hashes (a copy of the
-  fixture SHA256 row, an MD5 vector for `password`, and a BCRYPT vector for `password`; loadbot
-  appends `00000` to the prefix). Checks `plugins/authme/config.toml`, `MIGRATION-REPORT.txt`,
-  copied `authme.db`, `spawn.yml`, `welcome.txt`, `messages/messages_en.yml`, mapped settings,
-  login for SHA256/MD5/BCRYPT accounts, MD5 rehash to configured `$SHA$` (SHA256), and that
-  `plugins/AuthMe/` is untouched (file hashes before/after).
+- **migration**: copies `tests/fixtures/legacy/AuthMe/` to `plugins/AuthMe/` before first start.
+  The fixture DB ships known-password rows `sha00000` (SHA256), `md500000` (MD5) and
+  `bcry00000` (BCrypt), all with password `password` (loadbot appends `00000` to its prefix).
+  Checks `plugins/authme/config.toml`, `MIGRATION-REPORT.txt`, copied `authme.db`, `spawn.yml`,
+  `welcome.txt`, `messages/messages_en.yml`, mapped settings, login for SHA256/MD5/BCRYPT
+  accounts, MD5/BCRYPT rehash to configured `$SHA$` (SHA256), and that `plugins/AuthMe/` is
+  untouched (file hashes before/after).
 - **admin**: checks unauthenticated command denial, non-op `/authme reload` denial, op
   `/authme version`, `accounts`, `setspawn`, `reload` and `lastlogin`, and that console
   `/login` reports the player-only message.
