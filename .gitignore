@@ -1,6 +1,8 @@
 /target
 /plugins
 *.db*
+__pycache__/
+*.pyc
 !tests/fixtures/**/*.db
 .worktrees/
 *.soul
