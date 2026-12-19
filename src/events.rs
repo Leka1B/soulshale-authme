@@ -17,7 +17,7 @@ use std::sync::Arc;
 use soulshale_plugin::Concurrent;
 use soulshale_plugin::event::{
     PlayerClientOptions, PlayerCustomClick, PlayerDeath, PlayerJoin, PlayerLeave,
-    PlayerLocaleChange, PlayerLogin, PlayerPreLogin, PlayerRespawn, PlayerSpawnLocation,
+    PlayerLocaleChange, PlayerPreLogin, PlayerRespawn,
 };
 use soulshale_plugin::prelude::*;
 use soulshale_plugin::prop;
@@ -34,7 +34,6 @@ use crate::teleport_policy::{
     FirstSpawnRequest, QuitLocationRequest, decide_first_spawn, decide_join_teleport,
     quit_location_to_save,
 };
-use crate::validation::Message;
 
 fn locale_normalize(raw: &str) -> Option<String> {
     let lower = raw.trim().to_ascii_lowercase();
@@ -82,12 +81,6 @@ where
     })?;
 
     let s = Arc::clone(&shared);
-    load.on::<PlayerLogin>().handle(move |_, _ctx, _event| {
-        let _ = &s;
-        Ok(())
-    })?;
-
-    let s = Arc::clone(&shared);
     load.on::<PlayerJoin>().handle(move |_, ctx, event| {
         handle_join(&s, ctx, event);
         Ok(())
@@ -126,13 +119,6 @@ where
     load.on::<PlayerLocaleChange>()
         .handle(move |_, _ctx, event| {
             cache_locale(&s, event.player(), event.locale());
-            Ok(())
-        })?;
-
-    let s = Arc::clone(&shared);
-    load.on::<PlayerSpawnLocation>()
-        .handle(move |_, _ctx, _event| {
-            let _ = &s;
             Ok(())
         })?;
 
@@ -204,6 +190,7 @@ fn handle_pre_login(shared: &Arc<Shared>, event: &mut soulshale_plugin::event::L
         hostname: hostname.as_deref(),
         auth: auth_row.as_ref(),
         online_same_name_other_uuid,
+        tempbanned: runtime::tempban_active(shared, &ip, now_ms()),
     };
     let decision = auth::decide_pre_login(&settings, &request);
     match decision {
@@ -211,13 +198,14 @@ fn handle_pre_login(shared: &Arc<Shared>, event: &mut soulshale_plugin::event::L
             if allowed.update_real_name
                 && let Some(auth_row) = &auth_row
             {
-                let mut updated = auth_row.clone();
-                updated.real_name.clone_from(&name);
                 let conn = shared
                     .db
                     .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner);
-                let _ = crate::store::save_auth(&conn, &updated);
+                if let Err(error) = crate::store::update_real_name(&conn, &auth_row.username, &name)
+                {
+                    log_warn(&format!("authme: failed to update real name: {error}"));
+                }
             }
         }
         PreLoginDecision::Kick { message, ban_ip } => {
@@ -229,7 +217,10 @@ fn handle_pre_login(shared: &Arc<Shared>, event: &mut soulshale_plugin::event::L
                 .join("\n");
             event.set_message(&Text::plain(reason));
             if ban_ip {
-                log_warn(&format!("authme: unsafe IP rejected at pre-login: {ip}"));
+                let command = format!("ban-ip {ip}");
+                if let Err(error) = soulshale_plugin::run_console(&command) {
+                    log_warn(&format!("authme: ban-ip failed for {ip}: {error}"));
+                }
             }
             shared
                 .prelogin
@@ -272,12 +263,16 @@ fn handle_join(
         .read()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
         .clone();
-    let exists = {
+    // shortcut: hasPlayedBefore is approximated by an existing last_login; the SDK exposes no play-times accessor, upgrade when it does.
+    let (exists, played_before) = {
         let conn = shared
             .db
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        crate::store::exists(&conn, &name).unwrap_or(false)
+        match crate::store::get_auth(&conn, &name) {
+            Ok(Some(row)) => (true, row.last_login.is_some()),
+            _ => (false, false),
+        }
     };
     let others_on_ip = shared
         .online
@@ -312,7 +307,12 @@ fn handle_join(
         runtime::kick_notice(shared, player, message);
         return;
     }
+    let custom_join = &settings.registration.custom_join_message;
     if settings.registration.remove_join_message {
+        event.set_message(&Text::plain(""));
+    } else if !custom_join.is_empty() && !settings.registration.delay_join_message {
+        event.set_message(&Text::plain(custom_join.replace("%p%", &name)));
+    } else if !custom_join.is_empty() {
         event.set_message(&Text::plain(""));
     }
     shared
@@ -389,8 +389,8 @@ fn handle_join(
             if teleport == crate::teleport_policy::TeleportDecision::ToSpawn {
                 let _ = crate::teleport::teleport_to_spawn(shared, uuid);
             }
-            run_first_spawn(shared, ctx, player, &settings, false, exists);
-            send_welcome(shared, player);
+            run_first_spawn(shared, ctx, player, &settings, played_before, exists);
+            runtime::send_welcome(shared, player);
             crate::hooks::run_event(shared, player, crate::hooks::HookEvent::Join);
             return;
         }
@@ -418,9 +418,9 @@ fn handle_join(
     if join_teleport == crate::teleport_policy::TeleportDecision::ToSpawn {
         let _ = crate::teleport::teleport_to_spawn(shared, uuid);
     }
-    run_first_spawn(shared, ctx, player, &settings, false, exists);
+    run_first_spawn(shared, ctx, player, &settings, played_before, exists);
     if settings.registration.delay_join_message && exists {
-        send_welcome(shared, player);
+        runtime::send_welcome(shared, player);
     }
     crate::hooks::run_event(shared, player, crate::hooks::HookEvent::Join);
     let shared_bg = Arc::clone(shared);
@@ -437,7 +437,7 @@ fn handle_join(
         };
         if pending == PendingAuth::Register || auth_row.is_none() {
             let _ = scheduler::run_on(Owner::of_entity(uuid), 0, move |ctx| {
-                if !is_current(&shared_bg, player, generation) {
+                if !runtime::is_current(&shared_bg, player, generation) {
                     return Ok(());
                 }
                 if settings_bg.registration_enabled() {
@@ -458,7 +458,7 @@ fn handle_join(
             let login =
                 auth::complete_login(&settings_bg, &name_bg, &ip_bg, &auth_row, now_ms(), true);
             if let auth::LoginDecision::Success(success) = &login {
-                persist_session_resume(&shared_bg, &settings_bg, &name_bg, success);
+                runtime::persist_login_row(&shared_bg, &name_bg, success);
             }
             let session_accounts = match &login {
                 auth::LoginDecision::Success(success) if success.effects.display_other_accounts => {
@@ -471,7 +471,7 @@ fn handle_join(
                 _ => Vec::new(),
             };
             let _ = scheduler::run_on(Owner::of_entity(uuid), 0, move |ctx| {
-                if !is_current(&shared_bg, player, generation) {
+                if !runtime::is_current(&shared_bg, player, generation) {
                     return Ok(());
                 }
                 let cancelled = false;
@@ -513,7 +513,7 @@ fn handle_join(
         }
         let invalid_message = crate::session::session_message(session);
         let _ = scheduler::run_on(Owner::of_entity(uuid), 0, move |ctx| {
-            if !is_current(&shared_bg, player, generation) {
+            if !runtime::is_current(&shared_bg, player, generation) {
                 return Ok(());
             }
             if let Some(message) = invalid_message {
@@ -523,36 +523,6 @@ fn handle_join(
             Ok(())
         });
     });
-}
-
-fn persist_session_resume(
-    shared: &Shared,
-    settings: &crate::settings::Settings,
-    name: &str,
-    success: &auth::LoginSuccess,
-) {
-    let conn = shared
-        .db
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
-    let _ = crate::store::update_session(
-        &conn,
-        name,
-        success.auth.ip.as_deref().unwrap_or_default(),
-        success.auth.last_login,
-        &success.auth.real_name,
-    );
-    let _ = crate::store::set_logged(&conn, name, true);
-    let _ = crate::store::set_session(&conn, name, settings.sessions.enabled);
-}
-
-fn is_current(shared: &Shared, player: PlayerId, generation: u64) -> bool {
-    shared
-        .online
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .get(&player)
-        .is_some_and(|state| state.generation == generation)
 }
 
 fn mark_unrestricted(shared: &Shared, player: PlayerId) {
@@ -612,56 +582,29 @@ fn run_first_spawn(
     }
 }
 
-fn send_welcome(shared: &Shared, player: PlayerId) {
-    let settings = shared
-        .settings
-        .read()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .clone();
-    if !settings.registration.use_welcome_message {
-        return;
-    }
-    let Ok(text) = std::fs::read_to_string(shared.data_dir.join("welcome.txt")) else {
-        return;
-    };
-    if text.trim().is_empty() {
-        return;
-    }
-    let name = shared
-        .online
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .get(&player)
-        .map(|state| state.name.clone())
-        .unwrap_or_default();
-    let tags = [
-        ("PLAYER", name.as_str()),
-        ("DISPLAYNAME", name.as_str()),
-        ("IP", ""),
-    ];
-    for line in crate::messages::render_welcome(&text, &tags) {
-        let _ = Player::new(player.uuid()).send(line);
-    }
-}
-
 fn handle_leave(
     shared: &Arc<Shared>,
     ctx: &Ctx<'_>,
-    event: &soulshale_plugin::event::PlayerJoinEvent<'_>,
+    event: &mut soulshale_plugin::event::PlayerJoinEvent<'_>,
 ) {
     let uuid = event.player();
     let player = PlayerId(uuid);
+    shared
+        .locale
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .remove(&player);
     let was_dead = shared
         .dead_players
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
         .remove(&player);
     let state = {
-        let mut online = shared
+        let online = shared
             .online
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        online.remove(&player)
+        online.get(&player).cloned()
     };
     let Some(state) = state else {
         return;
@@ -673,7 +616,11 @@ fn handle_leave(
         .clone();
     if state.authenticated {
         let live = crate::teleport::player_location(uuid).unwrap_or_default();
-        let respawn = live.clone();
+        let respawn = if was_dead {
+            crate::teleport::world_spawn(ctx, &live.world).unwrap_or_else(|| live.clone())
+        } else {
+            live.clone()
+        };
         let quit = quit_location_to_save(
             &settings,
             &QuitLocationRequest {
@@ -717,6 +664,17 @@ fn handle_leave(
     } else {
         limbo::restore_on_leave(shared, ctx, player);
     }
-    let _ = event;
-    let _ = Message::new("misc.logout");
+    let remove = if state.authenticated {
+        settings.registration.remove_leave_message
+    } else {
+        settings.registration.remove_unlogged_leave_message
+    };
+    if remove {
+        event.set_message(&Text::plain(""));
+    }
+    shared
+        .online
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .remove(&player);
 }

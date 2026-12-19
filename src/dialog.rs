@@ -71,13 +71,13 @@ fn dialog_snbt(
     }
     input_list.push(']');
     let button = format!(
-        "{{label:{},action:{{type:\"minecraft:custom\",id:{}}}}}",
+        "{{label:{},action:{{type:\"minecraft:dynamic/custom\",id:{}}}}}",
         escape_snbt(button_label),
         escape_snbt(action_id)
     );
     let body_field = match body {
         Some(body) => format!(
-            "body:{{type:\"minecraft:plain_message\",contents:{}}},",
+            "body:[{{type:\"minecraft:plain_message\",contents:{}}}],",
             escape_snbt(body)
         ),
         None => String::new(),
@@ -402,17 +402,6 @@ fn skip_nested(chars: &mut std::iter::Peekable<std::str::Chars<'_>>) -> Result<(
     Ok(())
 }
 
-/// Convenience wrapper for tests and the event handler.
-pub fn handle_click(
-    shared: &std::sync::Arc<Shared>,
-    ctx: &Ctx<'_>,
-    player: PlayerId,
-    id: &str,
-    payload: &str,
-) {
-    handle_custom_click(shared, ctx, player, id, payload);
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -457,7 +446,7 @@ mod tests {
         );
         assert!(full.contains("title:\"Login\""));
         assert!(full.contains(
-            "body:{type:\"minecraft:plain_message\",contents:\"Please enter your password\"}"
+            "body:[{type:\"minecraft:plain_message\",contents:\"Please enter your password\"}]"
         ));
         assert!(full.contains("label:\"Password\""));
         assert!(full.contains("label:\"Sign in\""));
@@ -477,6 +466,22 @@ mod tests {
         assert!(compact.contains("columns:1"));
         assert!(compact.contains("id:\"authme:register\""));
         assert!(compact.contains("\"confirm\""));
+    }
+
+    #[test]
+    fn dialog_snbt_uses_dynamic_custom_and_body_list() {
+        let snbt = dialog_snbt(
+            "Title",
+            Some("Body"),
+            "Login",
+            LOGIN_ACTION,
+            &[("password", "Password", 30)],
+            false,
+        );
+        assert!(snbt.contains("action:{type:\"minecraft:dynamic/custom\",id:\"authme:login\"}"));
+        assert!(snbt.contains("body:[{type:\"minecraft:plain_message\",contents:\"Body\"}]"));
+        let parsed = parse_snbt_compound("{password:\"x\"}").expect("payload parses");
+        assert_eq!(parsed.get("password").map(String::as_str), Some("x"));
     }
 
     #[test]

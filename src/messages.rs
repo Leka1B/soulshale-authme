@@ -430,57 +430,37 @@ pub fn render_plain(template: &str, placeholders: &[(&str, &str)]) -> String {
     strip_legacy_colors(&replace_percent_tags(template, placeholders))
 }
 
+fn collect_json_text(value: &serde_json::Value, out: &mut String) {
+    match value {
+        serde_json::Value::String(s) => out.push_str(s),
+        serde_json::Value::Array(items) => {
+            for item in items {
+                collect_json_text(item, out);
+            }
+        }
+        serde_json::Value::Object(map) => {
+            if let Some(serde_json::Value::String(s)) = map.get("text") {
+                out.push_str(s);
+            }
+            if let Some(extra) = map.get("extra") {
+                collect_json_text(extra, out);
+            }
+        }
+        _ => {}
+    }
+}
+
 /// Extracts the visible words from a [`Text`], suitable for console output.
 pub fn text_plain(text: &Text) -> String {
     if !text.is_json() {
         return text.as_str().to_owned();
     }
+    let Ok(value) = serde_json::from_str::<serde_json::Value>(text.as_str()) else {
+        return text.as_str().to_owned();
+    };
     let mut out = String::new();
-    let mut rest = text.as_str();
-    while let Some(index) = rest.find("\"text\"") {
-        let after_key = &rest[index + 6..];
-        let after_key = after_key.trim_start();
-        let Some(after_colon) = after_key.strip_prefix(':') else {
-            rest = after_key;
-            continue;
-        };
-        let after_colon = after_colon.trim_start();
-        let Some(quoted) = after_colon.strip_prefix('"') else {
-            rest = after_colon;
-            continue;
-        };
-        let (decoded, consumed) = decode_json_string(quoted);
-        out.push_str(&decoded);
-        rest = &quoted[consumed..];
-    }
+    collect_json_text(&value, &mut out);
     out
-}
-
-fn decode_json_string(input: &str) -> (String, usize) {
-    let mut out = String::new();
-    let mut chars = input.char_indices().peekable();
-    while let Some((index, c)) = chars.next() {
-        match c {
-            '"' => return (out, index + 1),
-            '\\' => match chars.next().map(|(_, escaped)| escaped) {
-                Some('n') => out.push('\n'),
-                Some('r') => out.push('\r'),
-                Some('t') => out.push('\t'),
-                Some('b') => out.push('\u{0008}'),
-                Some('f') => out.push('\u{000c}'),
-                Some('u') => {
-                    let hex: String = chars.by_ref().take(4).map(|(_, h)| h).collect();
-                    if let Some(ch) = u32::from_str_radix(&hex, 16).ok().and_then(char::from_u32) {
-                        out.push(ch);
-                    }
-                }
-                Some(other) => out.push(other),
-                None => break,
-            },
-            other => out.push(other),
-        }
-    }
-    (out, input.len())
 }
 
 fn render_plain_lines(text: &str) -> Vec<Text> {

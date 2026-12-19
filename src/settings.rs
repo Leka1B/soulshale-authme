@@ -592,7 +592,10 @@ impl Settings {
         }
         if self.registration.delay_join_message && self.registration.custom_join_message.is_empty()
         {
-            warnings.push("registration.delay_join_message has no custom_join_message; original join message delayed".to_owned());
+            warnings.push(
+                "registration.delay_join_message has no custom_join_message; the join message is not delayed"
+                    .to_owned(),
+            );
         }
         if !self.security.password_hash.is_supported() {
             warnings.push(format!(
@@ -628,14 +631,6 @@ impl Settings {
             .unrestricted_names
             .iter()
             .any(|entry| entry.eq_ignore_ascii_case(name))
-    }
-
-    /// Case-insensitive membership test for `restrictions.unrestricted_inventories`.
-    pub fn is_unrestricted_inventory(&self, title: &str) -> bool {
-        self.restrictions
-            .unrestricted_inventories
-            .iter()
-            .any(|entry| entry.eq_ignore_ascii_case(title))
     }
 
     /// Serializes the settings as `config.toml` text.

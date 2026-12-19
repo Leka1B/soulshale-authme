@@ -23,21 +23,22 @@ pub struct Spawns {
     file: Option<PathBuf>,
 }
 
-/// World names we can resolve through `World::find`; the SDK exposes no safe world-name
-/// getter, so names are matched against loaded worlds from this list.
-const KNOWN_WORLDS: &[&str] = &["world", "world_nether", "world_the_end"];
-
-/// Returns the name of a loaded world handle by matching it against known world names.
-pub fn world_name(handle: WorldHandle) -> String {
-    for name in KNOWN_WORLDS {
-        if let Ok(world) = World::find(name)
-            && world.0.index == handle.index
-            && world.0.generation == handle.generation
-        {
-            return (*name).to_owned();
+/// The folder name of a world handle, falling back to `world`.
+pub fn world_folder(world: WorldHandle) -> String {
+    let mut folder = String::new();
+    let _ = World(world).info(|info| {
+        // SAFETY: `WorldInfo` and its `Str` field are borrowed from the host for the
+        // duration of this callback, so reading the string view here is valid.
+        let text = unsafe { info.folder.to_str() };
+        if let Some(text) = text {
+            folder.push_str(text);
         }
+    });
+    if folder.is_empty() {
+        "world".to_owned()
+    } else {
+        folder
     }
-    "world".to_owned()
 }
 
 /// Current location of an online player as a stored location.
@@ -47,7 +48,7 @@ pub fn player_location(uuid: Uuid) -> Option<StoredLocation> {
         x: pos.pos.x,
         y: pos.pos.y,
         z: pos.pos.z,
-        world: world_name(pos.world),
+        world: world_folder(pos.world),
         yaw: pos.yaw,
         pitch: pos.pitch,
     })
@@ -169,8 +170,6 @@ impl Spawns {
         self.persist()
     }
 
-    pub fn flush(&self) {}
-
     fn persist(&self) -> Result<()> {
         let Some(path) = &self.file else {
             return Ok(());
@@ -195,6 +194,13 @@ pub fn teleport_to(uuid: Uuid, target: &StoredLocation) -> Result<()> {
     Player::new(uuid)
         .move_to(&location)
         .map_err(|e| Error::msg(format!("teleport: {e:?}")))
+}
+
+/// The spawn point of the named world, as a stored location.
+pub fn world_spawn(ctx: &Ctx<'_>, world_name: &str) -> Option<StoredLocation> {
+    let world = World::find(world_name).ok()?;
+    let location = ctx.world(world.0).spawn_point().ok()?;
+    Some(StoredLocation::from_location(world_name, &location))
 }
 
 /// Teleports to the AuthMe spawn, falling back to the player's world spawn.

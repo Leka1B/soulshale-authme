@@ -5,9 +5,11 @@ use soulshale_authmereloaded::auth::{
     ChangePasswordDecision, CommandCheck, CommandDecision, FailureState, JoinDecision, JoinRequest,
     LoginDecision, LoginFailureAction, LoginRequest, LogoutDecision, PreLoginDecision,
     PreLoginRequest, RegisterAfter, RegisterDecision, RegisterRequest, UnregisterDecision,
-    accounts_for_registration_ip, complete_login, decide_change_password, decide_command,
-    decide_join, decide_login, decide_logout, decide_pre_login, decide_register, decide_unregister,
-    failure_count, record_failure, registration_throttle_ip, should_protect, should_tempban,
+    accounts_for_registration_ip, command_in_allowlist, command_root, complete_login,
+    decide_change_password, decide_command, decide_join, decide_login, decide_logout,
+    decide_pre_login, decide_register, decide_unregister, failure_count, quick_command_allowed,
+    record_failure, registration_ip_limit_exceeded, registration_throttle_ip, should_protect,
+    should_tempban, tempban_active,
 };
 use soulshale_authmereloaded::hash::{HashAlgorithm, HashError, VerifyOutcome};
 use soulshale_authmereloaded::model::{Limbo, PlayerAuth, PlayerId, StoredLocation};
@@ -963,7 +965,59 @@ fn pre_login_request<'a>(name: &'a str, auth: Option<&'a PlayerAuth>) -> PreLogi
         hostname: None,
         auth,
         online_same_name_other_uuid: false,
+        tempbanned: false,
     }
+}
+
+#[test]
+fn command_root_strips_slash_and_arguments() {
+    assert_eq!(command_root("/Login secret"), "login");
+    assert_eq!(command_root("  SAY hello"), "say");
+    assert_eq!(command_root(""), "");
+}
+
+#[test]
+fn allowlist_and_motd_hook() {
+    let mut s = settings();
+    s.restrictions.allow_commands = vec!["login".to_owned()];
+    s.hooks.use_essentials_motd = false;
+    assert!(command_in_allowlist(&s, "login"));
+    assert!(!command_in_allowlist(&s, "motd"));
+    s.hooks.use_essentials_motd = true;
+    assert!(command_in_allowlist(&s, "MOTD"));
+}
+
+#[test]
+fn quick_command_window() {
+    assert!(quick_command_allowed(1000, 1500, 1000, false));
+    assert!(!quick_command_allowed(1000, 1500, 1000, true));
+    assert!(quick_command_allowed(1000, 2001, 1000, true));
+    assert!(quick_command_allowed(1000, 1000, 0, true));
+}
+
+#[test]
+fn registration_ip_limit_predicate() {
+    let mut s = settings();
+    s.restrictions.max_reg_per_ip = 1;
+    let one = vec!["a".to_owned()];
+    assert!(registration_ip_limit_exceeded(&s, false, "10.0.0.5", &one));
+    assert!(!registration_ip_limit_exceeded(
+        &s,
+        false,
+        "127.0.0.1",
+        &one
+    ));
+    assert!(!registration_ip_limit_exceeded(&s, true, "10.0.0.5", &one));
+    assert!(!registration_ip_limit_exceeded(&s, false, "10.0.0.5", &[]));
+    s.restrictions.max_reg_per_ip = 0;
+    assert!(!registration_ip_limit_exceeded(&s, false, "10.0.0.5", &one));
+}
+
+#[test]
+fn tempban_active_window() {
+    assert!(!tempban_active(None, 100));
+    assert!(tempban_active(Some(101), 100));
+    assert!(!tempban_active(Some(100), 100));
 }
 
 #[test]
@@ -1572,7 +1626,7 @@ fn restore_limbo_preserves_exact_speeds_in_restore_mode() {
 #[test]
 fn restore_limbo_speed_modes() {
     let mut s = settings();
-    // Defaults are RESTORE_NO_ZERO: values <= 0.01 become AuthMe defaults.
+    // Defaults are RESTORE_NO_ZERO: values <= 0.01 become platform defaults.
     let plan = restore_limbo(&s, &limbo(), 0.5, 0.5);
     assert!((plan.walk_speed - 0.3).abs() < f32::EPSILON);
     assert!((plan.fly_speed - 0.15).abs() < f32::EPSILON);
@@ -1595,6 +1649,19 @@ fn restore_limbo_speed_modes() {
     let plan = restore_limbo(&s, &limbo(), 0.5, 0.05);
     assert!((plan.walk_speed - 0.5).abs() < f32::EPSILON);
     assert!((plan.fly_speed - 0.15).abs() < f32::EPSILON);
+}
+
+#[test]
+fn speed_defaults_match_platform() {
+    assert!((DEFAULT_WALK_SPEED - 0.1).abs() < f32::EPSILON);
+    assert!((DEFAULT_FLY_SPEED - 0.05).abs() < f32::EPSILON);
+    let s = settings();
+    let mut l = limbo();
+    l.walk_speed = 0.0;
+    l.fly_speed = 0.0;
+    let plan = restore_limbo(&s, &l, 0.5, 0.5);
+    assert!((plan.walk_speed - 0.1).abs() < f32::EPSILON);
+    assert!((plan.fly_speed - 0.05).abs() < f32::EPSILON);
 }
 
 #[test]

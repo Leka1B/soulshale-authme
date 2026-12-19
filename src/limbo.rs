@@ -19,7 +19,6 @@ use soulshale_plugin::{Key, Player, Uuid};
 use crate::model::{Limbo, PendingAuth, PlayerId, StoredLocation};
 use crate::runtime::{Shared, render_for};
 use crate::settings::Settings;
-use crate::teleport::{player_location, teleport_to_spawn};
 use crate::teleport_policy::{self, merge_limbo, restore_limbo};
 
 const BLINDNESS: &str = "minecraft:blindness";
@@ -521,23 +520,6 @@ pub fn restore_on_leave(shared: &std::sync::Arc<Shared>, ctx: &Ctx<'_>, player: 
     };
     if removed {
         let _ = save_persisted(shared);
-    }
-}
-
-/// Quits an unauthenticated player after restoring limbo; used on shutdown.
-pub fn teleport_to_join_after_logout(shared: &Shared, player: PlayerId) {
-    let location = {
-        let online = shared
-            .online
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        online.get(&player).and_then(|state| state.limbo.clone())
-    };
-    if let Some(limbo) = location {
-        let _ = crate::teleport::teleport_to(player.uuid(), &limbo.join_location);
-    } else if let Some(loc) = player_location(player.uuid()) {
-        let _ = teleport_to_spawn(shared, player.uuid());
-        let _ = loc;
     }
 }
 

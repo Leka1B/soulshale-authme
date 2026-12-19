@@ -5,7 +5,7 @@ use std::sync::Arc;
 use soulshale_plugin::prelude::*;
 use soulshale_plugin::{Concurrent, Invocation, Sender, SuggestRequest};
 
-use crate::model::{PlayerId, StoredLocation, perm};
+use crate::model::{PlayerId, perm};
 use crate::runtime::{self, Shared};
 use crate::validation::ValidationError;
 
@@ -83,9 +83,7 @@ fn register_permissions(load: &mut Load<crate::AuthMe, Concurrent>) -> Result<()
     ] {
         load.permission(node, PermissionDefault::Op)?;
     }
-    for node in [perm::ALLOW_CHAT_BEFORE_LOGIN, perm::BYPASS_PURGE] {
-        load.permission(node, PermissionDefault::False)?;
-    }
+    load.permission(perm::ALLOW_CHAT_BEFORE_LOGIN, PermissionDefault::False)?;
     Ok(())
 }
 
@@ -303,38 +301,6 @@ pub fn reply_validation_error(shared: &Shared, sender: Sender, error: &Validatio
         }
         _ => runtime::reply(shared, sender, key, &[]),
     }
-}
-
-/// The folder name of a world handle, falling back to `world`.
-pub fn world_folder(world: WorldHandle) -> String {
-    let mut folder = String::new();
-    let _ = World(world).info(|info| {
-        // SAFETY: `WorldInfo` and its `Str` field are borrowed from the host for the
-        // duration of this callback, so reading the string view here is valid.
-        let text = unsafe { info.folder.to_str() };
-        if let Some(text) = text {
-            folder.push_str(text);
-        }
-    });
-    if folder.is_empty() {
-        "world".to_owned()
-    } else {
-        folder
-    }
-}
-
-/// Captures a player's current location in `AuthMe`'s stored location shape.
-pub fn player_location(uuid: Uuid) -> Option<StoredLocation> {
-    let position = Player::new(uuid).position().ok()?;
-    let world = world_folder(position.world);
-    Some(StoredLocation {
-        x: position.pos.x,
-        y: position.pos.y,
-        z: position.pos.z,
-        world,
-        yaw: position.yaw,
-        pitch: position.pitch,
-    })
 }
 
 /// Resolves a player name by UUID, preferring the online entry.
