@@ -884,7 +884,7 @@ fn spawn_tree(label: &str, shared: &Arc<Shared>, kind: SpawnKind) -> Cmd {
             runtime::reply(shared, sender, key, &[]);
             return Ok(0);
         };
-        if let Err(error) = teleport::teleport_to(shared, player, &location) {
+        if let Err(error) = teleport::teleport_to(player.uuid(), &location) {
             log::warn!("failed to teleport player to spawn: {error}");
             runtime::reply(shared, sender, "error.unexpected_error", &[]);
         }
