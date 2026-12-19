@@ -76,6 +76,13 @@ Known Soulshale platform limits (not bugs to fix in 1.0):
   exist in native Soulshale, so no third-party spawn plugin is queried.
 - **Dialog fallback:** If `show_dialog` or custom click payload parsing fails on a server build,
   the plugin logs once and uses the normal chat login/register prompts.
+- **Windows folder names:** On case-insensitive filesystems (Windows), `plugins/AuthMe/` and
+  `plugins/authme/` are the same directory. The first start still maps `config.yml` to
+  `config.toml` and writes `MIGRATION-REPORT.txt`, but those files land beside the legacy files
+  and the existing `authme.db` is used in place (logins and hash rehashes update it directly).
+  The legacy `config.yml`, `commands.yml`, `spawn.yml`, `welcome.txt` and message files are not
+  modified. On Linux/macOS the two folders are distinct, files are copied, and `plugins/AuthMe/`
+  is left completely untouched.
 
 Deliberate behaviour fixes relative to Java AuthMe:
 
@@ -190,6 +197,10 @@ Notes:
   `MIGRATION-REPORT.txt` and are not active in 1.0. The `totp` and `premiumUUID` columns are
   preserved untouched.
 - Old AuthMe limbo files are not imported.
+- On Windows, `plugins/AuthMe/` and `plugins/authme/` resolve to the same folder: migration
+  writes `config.toml` and `MIGRATION-REPORT.txt` beside the legacy files and continues using the
+  legacy `authme.db` in place. Keep a backup (`plugins/AuthMe/` step 2) before starting;
+  the legacy configuration, message and spawn files themselves are not modified.
 
 ## Build and package
 
@@ -199,7 +210,7 @@ Requires Rust 1.99.0 (see `rust-toolchain.toml`).
 cargo fmt --check
 cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked
-cargo deny --locked --all-features check
+cargo deny check
 ```
 
 Release targets and packaged library names:

@@ -138,8 +138,8 @@ class Server:
         self.data = data
         self.port = args.port
         self.lines: list[str] = []
-        self.log_file = log_path.open("w", encoding="utf-8")
         log_path.parent.mkdir(parents=True, exist_ok=True)
+        self.log_file = log_path.open("w", encoding="utf-8")
         if args.mode == "docker":
             cmd = [
                 "docker", "run", "--rm", "-i", "--name", f"authme-verify-{name}",
@@ -155,7 +155,7 @@ class Server:
             ]
         else:
             binary = resolve_server_binary(args.server_binary)
-            cmd = [str(binary), "--dir", str(data)]
+            cmd = [str(binary), "run", "--dir", str(data)]
             env = os.environ.copy()
             env.update({
                 "SOULSHALE_EULA": "true",
@@ -247,6 +247,18 @@ def resolve_server_binary(value: str | None) -> Path:
 # --------------------------------------------------------------------------- bot
 
 
+def resolve_loadbot(value: str | None) -> Path:
+    if value:
+        path = Path(value)
+        if path.is_file():
+            return path.resolve()
+        raise SystemExit(f"loadbot not found: {path}")
+    candidate = DEFAULT_LOADBOT_HOST / ("loadbot.exe" if os.name == "nt" else "loadbot")
+    if candidate.is_file():
+        return candidate
+    raise SystemExit("no --loadbot given and no default loadbot binary found")
+
+
 class Bot:
     def __init__(self, args: argparse.Namespace, scenario: str, prefix: str = "Bot"):
         self.prefix = prefix
@@ -261,7 +273,8 @@ class Bot:
             stderr=subprocess.STDOUT, text=True, encoding="utf-8",
             errors="replace", bufsize=1,
         )
-        log_path = args.log_dir / f"{scenario}-{self.name}-bot.log"
+        stamp = int(time.time() * 1000)
+        log_path = args.log_dir / f"{scenario}-{self.name}-{stamp}-bot.log"
         log_path.parent.mkdir(parents=True, exist_ok=True)
         self.log_file = log_path.open("w", encoding="utf-8")
         threading.Thread(target=self._read, daemon=True).start()
@@ -599,7 +612,21 @@ def scenario_migration(args: argparse.Namespace, checks: Checks) -> None:
                     ).fetchone()
                 checks.check(f"{prefix}: legacy hash rehashed to configured SHA256", row is not None and str(row[0]).startswith(expected), repr(row))
 
-        checks.require("legacy AuthMe folder left untouched", sha256_tree(legacy_dst) == legacy_before)
+        if os.path.samefile(legacy_dst, plugin_dir):
+            # On case-insensitive filesystems (Windows) plugins/AuthMe and
+            # plugins/authme are the same directory: the live plugin database
+            # is the legacy authme.db (logins/rehash modify it in place) and
+            # config.toml/report land beside the legacy files. Every other
+            # legacy file must still be unchanged.
+            after = sha256_tree(legacy_dst)
+            non_db = {name: digest for name, digest in legacy_before.items() if not name.endswith(".db")}
+            checks.require(
+                "legacy AuthMe files left untouched (Windows shares plugins/AuthMe with plugins/authme; DB used in place)",
+                all(after.get(name) == digest for name, digest in non_db.items())
+                and (legacy_dst / "authme.db").is_file(),
+            )
+        else:
+            checks.require("legacy AuthMe folder left untouched", sha256_tree(legacy_dst) == legacy_before)
     finally:
         if bot is not None:
             bot.close()
