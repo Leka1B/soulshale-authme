@@ -223,7 +223,6 @@ pub mod perm {
     pub const ALLOW_CHAT_BEFORE_LOGIN: &str = "authme.allowchatbeforelogin";
     pub const ALLOW_MULTIPLE_ACCOUNTS: &str = "authme.allowmultipleaccounts";
     pub const BYPASS_FORCE_SURVIVAL: &str = "authme.bypassforcesurvival";
-    pub const BYPASS_PURGE: &str = "authme.bypasspurge";
 
     pub const PLAYER_LOGIN: &str = "authme.player.login";
     pub const PLAYER_LOGOUT: &str = "authme.player.logout";

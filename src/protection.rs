@@ -15,12 +15,11 @@ use soulshale_plugin::Uuid;
 use soulshale_plugin::event::{
     BlockBreak, BlockPlace, CraftItem, EntityAirChange, EntityChangeBlock, EntityDamage,
     EntityPickupItem, EntityRegainHealth, EntityShootBow, EntityTarget, InventoryClick,
-    InventoryDrag, InventoryOpen, PlayerAttackEntity, PlayerBedEnter, PlayerBucket, PlayerChat,
-    PlayerCommand, PlayerCustomClick, PlayerDropItem, PlayerEditBook, PlayerFish,
-    PlayerFoodLevelChange, PlayerGameModeChange, PlayerHarvestBlock, PlayerInteract,
-    PlayerInteractEntity, PlayerItemConsume, PlayerItemHeld, PlayerLaunchProjectile, PlayerMove,
-    PlayerShearBlock, PlayerSwapHands, PlayerTeleport, PlayerToggleFlight, SignChange,
-    VehicleDamage, VehicleDestroy,
+    InventoryClose, InventoryDrag, InventoryOpen, PlayerAttackEntity, PlayerBedEnter, PlayerBucket,
+    PlayerChat, PlayerCommand, PlayerDropItem, PlayerEditBook, PlayerFish, PlayerFoodLevelChange,
+    PlayerGameModeChange, PlayerHarvestBlock, PlayerInteract, PlayerInteractEntity,
+    PlayerItemConsume, PlayerItemHeld, PlayerLaunchProjectile, PlayerMove, PlayerShearBlock,
+    PlayerSwapHands, PlayerTeleport, PlayerToggleFlight, SignChange, VehicleDamage, VehicleDestroy,
 };
 use soulshale_plugin::prelude::*;
 use soulshale_plugin::scheduler;
@@ -30,7 +29,6 @@ use crate::model::{PendingAuth, PlayerId};
 use crate::runtime::{self, Shared};
 use crate::settings::Settings;
 use crate::teleport::teleport_to_spawn;
-use crate::validation::Message;
 
 /// Whether a player must be protected from unauthenticated actions.
 pub fn should_cancel(shared: &Shared, uuid: Uuid) -> bool {
@@ -69,53 +67,6 @@ fn chat_denied(shared: &Shared, player: PlayerId) -> bool {
     !Player::new(player.uuid())
         .has_permission(crate::model::perm::ALLOW_CHAT_BEFORE_LOGIN)
         .unwrap_or(false)
-}
-
-/// Result of quick-command window evaluation.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum QuickCommandDecision {
-    Allow,
-    Deny,
-}
-
-/// Whether a command is allowed regarding the quick-command window.
-///
-/// Players with `authme.player.protection.quickcommandsprotection` are blocked (kicked)
-/// during the first `deny_before_ms` milliseconds after joining.
-pub fn quick_command_allowed(
-    joined_at_ms: i64,
-    now_ms: i64,
-    deny_before_ms: u64,
-    has_quick_command_protection: bool,
-) -> bool {
-    if !has_quick_command_protection || deny_before_ms == 0 {
-        return true;
-    }
-    now_ms.saturating_sub(joined_at_ms) >= i64::try_from(deny_before_ms).unwrap_or(i64::MAX)
-}
-
-/// A command's first token, lowercased, without a leading slash.
-pub fn command_root(input: &str) -> String {
-    input
-        .trim()
-        .trim_start_matches('/')
-        .split_whitespace()
-        .next()
-        .unwrap_or("")
-        .to_ascii_lowercase()
-}
-
-/// Whether a command is allowed by `allow_commands` or the `use_essentials_motd` hook.
-pub fn command_in_allowlist(settings: &Settings, root: &str) -> bool {
-    if settings
-        .restrictions
-        .allow_commands
-        .iter()
-        .any(|allowed| allowed.eq_ignore_ascii_case(root))
-    {
-        return true;
-    }
-    settings.hooks.use_essentials_motd && root.eq_ignore_ascii_case("motd")
 }
 
 /// Whether a menu title is whitelisted (case-insensitive, trimmed).
@@ -222,11 +173,6 @@ fn reapply_limbo_next_tick(shared: &Arc<Shared>, player: PlayerId) {
         }
         Ok(())
     });
-}
-
-fn protected_event(shared: &Arc<Shared>, player: Uuid, event: &mut dyn FnMut()) -> bool {
-    let _ = (shared, player, event);
-    false
 }
 
 /// Registers every protection handler on `load`.
@@ -420,15 +366,15 @@ where
                     .unwrap_or_else(std::sync::PoisonError::into_inner),
             );
             let allowed = inventory_whitelisted(&settings, event.menu_type(), event.title());
+            if let Some(state) = s
+                .online
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .get_mut(&player)
+            {
+                state.menu_title = allowed.then(|| event.title().trim().to_ascii_lowercase());
+            }
             if allowed {
-                if let Some(state) = s
-                    .online
-                    .lock()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner)
-                    .get_mut(&player)
-                {
-                    state.menu_title = Some(event.title().trim().to_ascii_lowercase());
-                }
                 return Ok(());
             }
             event.cancel();
@@ -440,6 +386,20 @@ where
                 let _ = shared_later;
                 Ok(())
             });
+            Ok(())
+        })?;
+    }
+    {
+        let s = Arc::clone(&shared);
+        load.on::<InventoryClose>().handle(move |_, _ctx, event| {
+            if let Some(state) = s
+                .online
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .get_mut(&PlayerId(event.player()))
+            {
+                state.menu_title = None;
+            }
             Ok(())
         })?;
     }
@@ -586,22 +546,6 @@ where
                 Ok(())
             })?;
     }
-    {
-        let s = Arc::clone(&shared);
-        load.on::<PlayerCustomClick>()
-            .handle(move |_, ctx, event| {
-                crate::dialog::handle_custom_click(
-                    &s,
-                    ctx,
-                    PlayerId(event.player()),
-                    event.id(),
-                    event.payload(),
-                );
-                Ok(())
-            })?;
-    }
-    let _ = protected_event;
-    let _ = Message::new("error.denied_chat");
     Ok(())
 }
 
@@ -613,32 +557,6 @@ mod tests {
     fn settings() -> Settings {
         let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("config.toml");
         Settings::load(&path).expect("default config")
-    }
-
-    #[test]
-    fn command_root_strips_slash_and_arguments() {
-        assert_eq!(command_root("/Login secret"), "login");
-        assert_eq!(command_root("  SAY hello"), "say");
-        assert_eq!(command_root(""), "");
-    }
-
-    #[test]
-    fn allowlist_and_motd_hook() {
-        let mut s = settings();
-        s.restrictions.allow_commands = vec!["login".to_owned()];
-        s.hooks.use_essentials_motd = false;
-        assert!(command_in_allowlist(&s, "login"));
-        assert!(!command_in_allowlist(&s, "motd"));
-        s.hooks.use_essentials_motd = true;
-        assert!(command_in_allowlist(&s, "MOTD"));
-    }
-
-    #[test]
-    fn quick_command_window() {
-        assert!(quick_command_allowed(1000, 1500, 1000, false));
-        assert!(!quick_command_allowed(1000, 1500, 1000, true));
-        assert!(quick_command_allowed(1000, 2001, 1000, true));
-        assert!(quick_command_allowed(1000, 1000, 0, true));
     }
 
     #[test]

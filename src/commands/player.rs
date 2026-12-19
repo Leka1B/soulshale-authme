@@ -7,7 +7,7 @@
 use std::sync::Arc;
 
 use soulshale_plugin::prelude::*;
-use soulshale_plugin::{ArgType, Invocation, Sender};
+use soulshale_plugin::{ArgType, Invocation};
 
 use crate::model::perm;
 use crate::runtime::{self, Shared};
@@ -206,9 +206,4 @@ pub fn change_password_tree(label: &str, shared: &Arc<Shared>) -> Cmd {
         check_change_password_usage(shared, inv)
     });
     root.then(old_password.then(new_password))
-}
-
-/// Helper for sending the player-only alternative from a console invocation.
-pub fn reply_player_only(shared: &Shared, sender: Sender, alternative: Option<&str>) {
-    let _ = require_player(shared, sender, alternative);
 }

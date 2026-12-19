@@ -625,6 +625,10 @@ fn plain_text_strips_legacy_codes_and_placeholders() {
 fn text_plain_extracts_visible_text_from_json_and_plain_text() {
     assert_eq!(text_plain(&Text::plain("already plain")), "already plain");
     assert_eq!(
+        text_plain(&Text::json(r#"{"text":"a","extra":[{"text":"b"}]}"#)),
+        "ab"
+    );
+    assert_eq!(
         text_plain(&Text::mini("<gold>Login</gold> <b>now</b>")),
         "Login now"
     );

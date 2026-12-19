@@ -49,6 +49,11 @@ pub fn record_failure(
     }
 }
 
+/// Whether an IP's tempban is still active at `now_ms`.
+pub fn tempban_active(until_ms: Option<i64>, now_ms: i64) -> bool {
+    until_ms.is_some_and(|until| until > now_ms)
+}
+
 /// Whether the IP has reached the tempban threshold.
 pub fn should_tempban(settings: &Settings, state: Option<FailureState>, now_ms: i64) -> bool {
     settings.security.tempban.enable
@@ -366,6 +371,20 @@ pub fn registration_throttle_ip(auth: &PlayerAuth) -> Option<&str> {
     auth.reg_ip.as_deref().or(auth.ip.as_deref())
 }
 
+/// Whether `max_reg_per_ip` blocks another account for `ip`.
+pub fn registration_ip_limit_exceeded(
+    settings: &Settings,
+    allow_multiple_accounts: bool,
+    ip: &str,
+    accounts_on_ip: &[String],
+) -> bool {
+    let max_reg = settings.restrictions.max_reg_per_ip;
+    max_reg > 0
+        && !allow_multiple_accounts
+        && !is_loopback_address(ip)
+        && accounts_on_ip.len() >= usize::try_from(max_reg).unwrap_or(usize::MAX)
+}
+
 /// Account names that count against `max_reg_per_ip` for `ip`.
 pub fn accounts_for_registration_ip(ip: &str, auths: &[PlayerAuth]) -> Vec<String> {
     auths
@@ -406,14 +425,14 @@ where
             message: Message::new("registration.name_taken"),
         };
     }
-    let max_reg = settings.restrictions.max_reg_per_ip;
-    if max_reg > 0
-        && !request.allow_multiple_accounts
-        && !is_loopback_address(request.ip)
-        && request.accounts_on_ip.len() >= usize::try_from(max_reg).unwrap_or(usize::MAX)
-    {
+    if registration_ip_limit_exceeded(
+        settings,
+        request.allow_multiple_accounts,
+        request.ip,
+        request.accounts_on_ip,
+    ) {
         let error = ValidationError::MaxRegistrationExceeded {
-            max: max_reg,
+            max: settings.restrictions.max_reg_per_ip,
             count: request.accounts_on_ip.len(),
             names: request.accounts_on_ip.to_vec(),
         };
@@ -630,6 +649,7 @@ pub struct PreLoginRequest<'a> {
     pub auth: Option<&'a PlayerAuth>,
     /// Another online player has the same lowercase name with a different UUID.
     pub online_same_name_other_uuid: bool,
+    pub tempbanned: bool,
 }
 
 /// Successful pre-login checks.
@@ -657,6 +677,12 @@ pub fn decide_pre_login(settings: &Settings, request: &PreLoginRequest<'_>) -> P
             registered: request.auth.is_some(),
             update_real_name: false,
         });
+    }
+    if request.tempbanned {
+        return PreLoginDecision::Kick {
+            message: Message::new("error.tempban_max_logins"),
+            ban_ip: false,
+        };
     }
     if let Err(error) = validate_username(settings, request.name) {
         return PreLoginDecision::Kick {
@@ -812,28 +838,63 @@ pub enum CommandDecision {
     },
 }
 
+/// Whether a command is allowed regarding the quick-command window.
+///
+/// Players with `authme.player.protection.quickcommandsprotection` are blocked (kicked)
+/// during the first `deny_before_ms` milliseconds after joining.
+pub fn quick_command_allowed(
+    joined_at_ms: i64,
+    now_ms: i64,
+    deny_before_ms: u64,
+    has_quick_command_protection: bool,
+) -> bool {
+    if !has_quick_command_protection || deny_before_ms == 0 {
+        return true;
+    }
+    now_ms.saturating_sub(joined_at_ms) >= i64::try_from(deny_before_ms).unwrap_or(i64::MAX)
+}
+
+/// A command's first token, lowercased, without a leading slash.
+pub fn command_root(input: &str) -> String {
+    input
+        .trim()
+        .trim_start_matches('/')
+        .split_whitespace()
+        .next()
+        .unwrap_or("")
+        .to_ascii_lowercase()
+}
+
+/// Whether a command is allowed by `allow_commands` or the `use_essentials_motd` hook.
+pub fn command_in_allowlist(settings: &Settings, root: &str) -> bool {
+    if settings.restrictions.allow_commands.iter().any(|allowed| {
+        allowed
+            .trim()
+            .trim_start_matches('/')
+            .eq_ignore_ascii_case(root)
+    }) {
+        return true;
+    }
+    settings.hooks.use_essentials_motd && root.eq_ignore_ascii_case("motd")
+}
+
 /// Decides a protected player's command.
 ///
 /// Quick-command protection applies only to unauthenticated protected players
 /// (plan 1.3.3), never to players who are already authenticated.
 pub fn decide_command(settings: &Settings, check: &CommandCheck<'_>) -> CommandDecision {
-    let token = check
-        .command
-        .split_whitespace()
-        .next()
-        .unwrap_or_default()
-        .trim_start_matches('/')
-        .to_ascii_lowercase();
-    let allowed = settings.restrictions.allow_commands.iter().any(|entry| {
-        let entry = entry.trim().trim_start_matches('/');
-        entry.eq_ignore_ascii_case(&token)
-    }) || (settings.hooks.use_essentials_motd && token == "motd");
+    let token = command_root(check.command);
+    let allowed = command_in_allowlist(settings, &token);
     if allowed || check.authenticated || !check.protected {
         return CommandDecision::Allow;
     }
-    let grace_ms =
-        i64::try_from(settings.protection.quick_commands.deny_before_ms).unwrap_or(i64::MAX);
-    if check.quick_command_protection && check.now_ms < check.joined_at_ms.saturating_add(grace_ms)
+    if check.quick_command_protection
+        && !quick_command_allowed(
+            check.joined_at_ms,
+            check.now_ms,
+            settings.protection.quick_commands.deny_before_ms,
+            true,
+        )
     {
         return CommandDecision::Kick {
             message: Message::new("on_join_validation.quick_command"),

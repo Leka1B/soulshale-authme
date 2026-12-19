@@ -41,7 +41,6 @@ impl Message {
 pub enum ValidationError {
     AlreadyLoggedIn,
     NotLoggedIn,
-    NoPermission,
     InvalidNameLength,
     InvalidNameCharacters {
         pattern: String,
@@ -70,7 +69,6 @@ impl ValidationError {
         match self {
             Self::AlreadyLoggedIn => "error.logged_in",
             Self::NotLoggedIn => "error.not_logged_in",
-            Self::NoPermission => "error.no_permission",
             Self::InvalidNameLength => "on_join_validation.name_length",
             Self::InvalidNameCharacters { .. } => "on_join_validation.characters_in_name",
             Self::NotOwner => "on_join_validation.not_owner_error",
@@ -284,15 +282,6 @@ pub fn validate_registration_enabled(settings: &Settings) -> Result<(), Validati
         Ok(())
     } else {
         Err(ValidationError::RegistrationDisabled)
-    }
-}
-
-/// Checks a permission boolean, returning `error.no_permission` when denied.
-pub fn require_permission(allowed: bool) -> Result<(), ValidationError> {
-    if allowed {
-        Ok(())
-    } else {
-        Err(ValidationError::NoPermission)
     }
 }
 

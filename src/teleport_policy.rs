@@ -7,10 +7,10 @@ use crate::model::{Limbo, StoredLocation};
 use crate::settings::{AllowFlightRestore, HookEntry, HookSpec, Settings, SpeedRestore};
 use crate::validation::replace_placeholders_once;
 
-/// `AuthMe` `LimboPlayer.DEFAULT_WALK_SPEED`.
-pub const DEFAULT_WALK_SPEED: f32 = 0.2;
-/// `AuthMe` `LimboPlayer.DEFAULT_FLY_SPEED`.
-pub const DEFAULT_FLY_SPEED: f32 = 0.1;
+/// Soulshale platform default walk speed.
+pub const DEFAULT_WALK_SPEED: f32 = 0.1;
+/// Soulshale platform default fly speed.
+pub const DEFAULT_FLY_SPEED: f32 = 0.05;
 
 /// Target of a teleport decided by the policy.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

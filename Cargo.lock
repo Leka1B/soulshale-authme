@@ -615,7 +615,7 @@ source = "git+https://github.com/hthoene/soulshale?rev=1f4a9efc40c153bf6ff74182f
 
 [[package]]
 name = "soulshale-authmereloaded"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "argon2",
  "base64",

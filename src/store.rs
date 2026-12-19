@@ -307,6 +307,20 @@ pub fn update_session(
     Ok(())
 }
 
+/// Updates only the `realname` column for `username`.
+///
+/// # Errors
+/// Returns a [`StoreError`] on SQLite failures.
+pub fn update_real_name(
+    conn: &Connection,
+    username: &str,
+    real_name: &str,
+) -> Result<(), StoreError> {
+    let sql = format!("UPDATE {TABLE} SET realname = ?1 WHERE username = ?2 COLLATE NOCASE");
+    conn.execute(&sql, params![real_name, username])?;
+    Ok(())
+}
+
 /// Updates the stored quit location columns for `username`.
 ///
 /// # Errors
@@ -490,6 +504,16 @@ mod tests {
             premium_uuid: None,
         };
         save_auth(&conn, &auth)?;
+        update_real_name(&conn, "TEST_PLAYER", "Test_Player")?;
+        assert_eq!(
+            get_auth(&conn, "test_player")?.map(|row| row.real_name),
+            Some("Test_Player".to_owned())
+        );
+        assert_eq!(
+            conn.query_row(&format!("SELECT COUNT(*) FROM {TABLE}"), [], |row| row
+                .get::<_, i64>(0))?,
+            1
+        );
         assert!(exists(&conn, "test_player")?);
         assert!(
             get_password_hash(&conn, "TEST_PLAYER")?

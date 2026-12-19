@@ -9,7 +9,7 @@ can move over without resetting players' passwords.
 - Data folder: `plugins/authme/`
 - Package: `authme-<version>.soul` (native libraries for Linux x86_64/aarch64, Windows x86_64,
   macOS x86_64/aarch64)
-- Current version: `1.0.0`, targeting Soulshale 0.1.0-beta.34 (Minecraft 26.4), plugin API 1.3
+- Current version: `1.0.1`, targeting Soulshale 0.1.0-beta.34 (Minecraft 26.4), plugin API 1.3
 - License: GPL-3.0-or-later (see [License](#license-and-attribution))
 
 ## Install
