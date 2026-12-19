@@ -35,18 +35,23 @@ fn escape_snbt(text: &str) -> String {
     out
 }
 
-fn login_body(settings: &Settings) -> String {
-    let max = settings.security.max_password_length.max(1);
-    format!(
-        "{{type:\"minecraft:plain_message\",contents:{}}}",
-        escape_snbt("Please log in with /login <password>")
-    )
-    .replace("max_len_placeholder", &max.to_string())
+fn dialog_text(shared: &Shared, player: PlayerId, key: &str, fallback: &str) -> String {
+    let text = runtime::render_for(shared, Some(player), key, &[])
+        .iter()
+        .map(|line| line.as_str().to_owned())
+        .collect::<Vec<_>>()
+        .join("\n");
+    if text.trim().is_empty() {
+        fallback.to_owned()
+    } else {
+        text
+    }
 }
 
 fn dialog_snbt(
     title: &str,
-    body: &str,
+    body: Option<&str>,
+    button_label: &str,
     action_id: &str,
     inputs: &[(&str, &str, usize)],
     stack_buttons: bool,
@@ -65,14 +70,20 @@ fn dialog_snbt(
     input_list.push(']');
     let button = format!(
         "{{label:{},action:{{type:\"minecraft:custom\",id:{}}}}}",
-        escape_snbt(title),
+        escape_snbt(button_label),
         escape_snbt(action_id)
     );
-    let _ = stack_buttons;
+    let body_field = match body {
+        Some(body) => format!(
+            "body:{{type:\"minecraft:plain_message\",contents:{}}},",
+            escape_snbt(body)
+        ),
+        None => String::new(),
+    };
+    let columns = if stack_buttons { 1 } else { 2 };
     format!(
-        "{{type:\"minecraft:multi_action\",title:{title},body:{{type:\"minecraft:plain_message\",contents:{body}}},inputs:{input_list},can_close_with_escape:true,columns:1,actions:[{button}]}}",
+        "{{type:\"minecraft:multi_action\",title:{title},{body_field}inputs:{input_list},can_close_with_escape:true,columns:{columns},actions:[{button}]}}",
         title = escape_snbt(title),
-        body = escape_snbt(body),
     )
 }
 
@@ -83,36 +94,55 @@ fn show(
     mode: DialogMode,
     settings: &Settings,
 ) -> bool {
-    let (title, action, inputs): (&str, &str, Vec<(&str, &str, usize)>) = match mode {
+    let max_length = settings.security.max_password_length.max(1);
+    let (title_key, body_key, password_key, button_key) = match mode {
         DialogMode::Login => (
-            "Login",
+            "dialog.login.title",
+            "dialog.login.body",
+            "dialog.login.password",
+            "dialog.login.button",
+        ),
+        DialogMode::Register => (
+            "dialog.register.title",
+            "dialog.register.body",
+            "dialog.register.password",
+            "dialog.register.button",
+        ),
+    };
+    let title = dialog_text(shared, player, title_key, "Login");
+    let body = settings
+        .registration
+        .dialog_show_body
+        .then(|| dialog_text(shared, player, body_key, ""));
+    let password_label = dialog_text(shared, player, password_key, "Password");
+    let button_label = dialog_text(shared, player, button_key, "Login");
+    let needs_confirm = mode == DialogMode::Register
+        && settings.registration.second_arg == crate::settings::SecondArg::Confirmation;
+    let confirm_label = needs_confirm.then(|| {
+        dialog_text(
+            shared,
+            player,
+            "dialog.register.confirm_password",
+            "Confirm password",
+        )
+    });
+    let (action, inputs): (&str, Vec<(&str, &str, usize)>) = match mode {
+        DialogMode::Login => (
             LOGIN_ACTION,
-            vec![(
-                "password",
-                "Password",
-                settings.security.max_password_length.max(1),
-            )],
+            vec![("password", password_label.as_str(), max_length)],
         ),
         DialogMode::Register => {
-            let mut inputs = vec![(
-                "password",
-                "Password",
-                settings.security.max_password_length.max(1),
-            )];
-            if settings.registration.second_arg == crate::settings::SecondArg::Confirmation {
-                inputs.push((
-                    "confirm",
-                    "Confirm password",
-                    settings.security.max_password_length.max(1),
-                ));
+            let mut inputs = vec![("password", password_label.as_str(), max_length)];
+            if let Some(label) = confirm_label.as_deref() {
+                inputs.push(("confirm", label, max_length));
             }
-            ("Register", REGISTER_ACTION, inputs)
+            (REGISTER_ACTION, inputs)
         }
     };
-    let _ = login_body(settings);
     let snbt = dialog_snbt(
-        title,
-        title,
+        &title,
+        body.as_deref(),
+        &button_label,
         action,
         &inputs,
         settings.registration.dialog_stack_buttons_vertically,
@@ -398,6 +428,55 @@ mod tests {
             Some("p@ss \"word\"")
         );
         assert!(parse_snbt_compound("{password: 'unterminated}").is_err());
+    }
+
+    #[test]
+    fn dialog_snbt_honors_body_layout_and_labels() {
+        let full = dialog_snbt(
+            "Login",
+            Some("Please enter your password"),
+            "Sign in",
+            LOGIN_ACTION,
+            &[("password", "Password", 64)],
+            false,
+        );
+        assert!(full.contains("title:\"Login\""));
+        assert!(full.contains(
+            "body:{type:\"minecraft:plain_message\",contents:\"Please enter your password\"}"
+        ));
+        assert!(full.contains("label:\"Password\""));
+        assert!(full.contains("label:\"Sign in\""));
+        assert!(full.contains("id:\"authme:login\""));
+        assert!(full.contains("max_length:64"));
+        assert!(full.contains("columns:2"));
+
+        let compact = dialog_snbt(
+            "Register",
+            None,
+            "Create",
+            REGISTER_ACTION,
+            &[("password", "Password", 32), ("confirm", "Confirm", 32)],
+            true,
+        );
+        assert!(!compact.contains("body:"));
+        assert!(compact.contains("columns:1"));
+        assert!(compact.contains("id:\"authme:register\""));
+        assert!(compact.contains("\"confirm\""));
+    }
+
+    #[test]
+    fn dialog_snbt_escapes_text_values() {
+        let snbt = dialog_snbt(
+            "A\"B\\C",
+            Some("line1\nline2"),
+            "Go",
+            LOGIN_ACTION,
+            &[],
+            true,
+        );
+        assert!(snbt.contains("title:\"A\\\"B\\\\C\""));
+        assert!(snbt.contains("contents:\"line1\\nline2\""));
+        assert!(snbt.contains("inputs:[]"));
     }
 
     #[test]

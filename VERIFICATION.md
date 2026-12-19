@@ -28,7 +28,7 @@ commands, verification assets).
 | --- | --- | --- |
 | Formatting | `cargo fmt --check` | passed |
 | Lints | `cargo clippy --locked --all-targets -- -D warnings` | passed |
-| Unit and fixture tests | `cargo test --locked` | passed: 101 tests, 0 failed (29 + 49 + 4 + 13 + 6 across 5 test binaries) |
+| Unit and fixture tests | `cargo test --locked` | passed: 103 tests, 0 failed (31 + 49 + 4 + 13 + 6 across 5 test binaries) |
 | Dependency policy (bans, licenses, sources) | `cargo deny check bans licenses sources` | passed (`bans ok, licenses ok, sources ok`; duplicate-version warnings only) |
 | Dependency policy (advisories) | `cargo deny --config <local-db config> check advisories` | passed against local RustSec cache after upgrading `rusqlite` 0.32.1 -> 0.41.1 / `libsqlite3-sys` 0.30.1 -> 0.39.1 (fixed RUSTSEC-2026-0459, bundled SQLite < 3.54.0). Plain `cargo deny check` could not fetch the remote advisory DB from this host (`Recv failure: Connection was reset`), so advisories were checked offline against the cached DB. |
 | Release build (local host) | `cargo build --release --locked --target x86_64-pc-windows-msvc` | passed |
@@ -47,18 +47,18 @@ commands, verification assets).
 Final release archive record (local Windows target build):
 
 - Archive path: `dist/authme-1.0.0.soul`
-- Size: 2,409,095 bytes
-- SHA-256: `d7c31e59a6c8e913acdb311443e1eb5f7106c6c1258ad6e9c873faa349fef1b2`
+- Size: 2,409,964 bytes
+- SHA-256: `9bc9db448f3d95a4b5db635ff0fdd1d96d7a6e0fb9702053591b8a91859023c9`
 - Contents: `plugin.toml` (355 B), `LICENSE` (35,149 B), `NOTICE` (855 B),
-  `native/x86_64-pc-windows-msvc/soulshale_authmereloaded.dll` (5,802,496 B)
+  `native/x86_64-pc-windows-msvc/soulshale_authmereloaded.dll` (5,804,544 B)
 - Zip integrity: `testzip()` returned `None`
-- Server log (`docker/work/logs/fresh-1-server.log`): `[08:17:30] Loading plugin authme 1.0.0`,
-  `[08:17:30] Enabled plugin authme 1.0.0`, `[08:18:08] Disabling plugin authme`
+- Server log (`docker/work/logs/fresh-1-server.log`): `[08:47:42] Loading plugin authme 1.0.0`,
+  `[08:47:42] Enabled plugin authme 1.0.0`, `[08:48:20] Disabling plugin authme`
 
 ## Real-server scenarios (final package)
 
 Command: `python docker/verify.py all --mode local --package dist/authme-1.0.0.soul`
-Logs: `docker/work/logs/`. Total run time: 680 s. Result: **83 checks passed, 0 failed**.
+Logs: `docker/work/logs/`. Total run time for the final run: 231 s. Result: **83 checks passed, 0 failed**.
 
 | Scenario | What it covered | Checks | Result |
 | --- | --- | --- | --- |
@@ -83,7 +83,7 @@ every protection event. Coverage is:
 
 | Area | Coverage | Real-server status |
 | --- | --- | --- |
-| Post-join `show_dialog` SNBT | `dialog.rs` unit tests cover SNBT payload parsing/escaping; `show_dialog` returned no error and no fallback warning appeared in fresh/restart/admin/reload server logs (fallback chat prompt is also sent by the limbo repeating-prompt task) | `show_dialog` call accepted; dialog rendering and button clicks not driven by loadbot |
+| Post-join `show_dialog` SNBT | `dialog.rs` unit tests cover payload parsing/escaping, `dialog_show_body` omitting the body, `dialog_stack_buttons_vertically` -> `columns:1/2`, localized `dialog.login.*`/`dialog.register.*` titles, labels and button text, and input max lengths; `show_dialog` returned no error and no fallback warning appeared in any scenario log (fallback chat prompt is also sent by the limbo repeating-prompt task) | `show_dialog` call accepted; dialog rendering and button clicks not driven by loadbot |
 | `PLAYER_CUSTOM_CLICK` payload parsing and login/register handling | Unit tests in `dialog.rs` (escaped quotes, single quotes, numbers, nested values, malformed SNBT) | not driven end to end |
 | Chat prompt fallback when `show_dialog` fails | Fallback branch in `dialog.rs`/`events.rs`; warning path unit-observable only | chat prompts observed on real server; failure-injection fallback not triggered |
 | Full protection event matrix (block, inventory, item, combat, food/air, teleport causes, respawn) | Unit tests plus targeted checks | chat/command/movement spot checks only in fresh scenario |
