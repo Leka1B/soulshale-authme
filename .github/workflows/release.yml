@@ -121,4 +121,4 @@ jobs:
         with:
           name: authme-package
           path: dist
-      - run: gh release create "$GITHUB_REF_NAME" --title "authme $GITHUB_REF_NAME" "dist/authme-$VERSION.soul" dist/SHA256SUMS
+      - run: gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --title "authme $GITHUB_REF_NAME" "dist/authme-$VERSION.soul" dist/SHA256SUMS
