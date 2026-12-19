@@ -36,11 +36,13 @@ fn escape_snbt(text: &str) -> String {
 }
 
 fn dialog_text(shared: &Shared, player: PlayerId, key: &str, fallback: &str) -> String {
-    let text = runtime::render_for(shared, Some(player), key, &[])
-        .iter()
-        .map(|line| line.as_str().to_owned())
-        .collect::<Vec<_>>()
-        .join("\n");
+    let locale = runtime::locale_of(shared, Some(player));
+    let catalog = shared
+        .messages
+        .read()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .clone();
+    let text = catalog.plain_message(key, locale.as_deref(), &[]);
     if text.trim().is_empty() {
         fallback.to_owned()
     } else {
@@ -414,6 +416,19 @@ pub fn handle_click(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::messages::Catalog;
+
+    #[test]
+    fn dialog_message_text_is_plain() {
+        let catalog = Catalog::default();
+        let title = catalog.plain_message("dialog.login.title", None, &[]);
+        assert_eq!(title, "Login");
+        assert!(!title.trim_start().starts_with('['));
+        let body = catalog.plain_message("dialog.login.body", None, &[]);
+        assert_eq!(body, "Please enter your password to continue.");
+        let button = catalog.plain_message("dialog.register.button", None, &[]);
+        assert_eq!(button, "Register");
+    }
 
     #[test]
     fn parses_dialog_payload_compound() {

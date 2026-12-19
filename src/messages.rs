@@ -230,6 +230,17 @@ impl Catalog {
         render_lines(&template, placeholders)
     }
 
+    /// Renders a message as plain text (legacy color codes stripped, placeholders applied).
+    pub fn plain_message(
+        &self,
+        path: &str,
+        locale: Option<&str>,
+        placeholders: &[(&str, &str)],
+    ) -> String {
+        let template = self.message(path, locale);
+        render_plain(&template, placeholders)
+    }
+
     fn lookup(&self, kind: FileKind, path: &str, locale: Option<&str>) -> Option<String> {
         let server = self.inner.language.as_str();
         if let Some(requested) = self.requested_language(locale)
@@ -375,6 +386,101 @@ pub fn render_lines(template: &str, placeholders: &[(&str, &str)]) -> Vec<Text> 
 pub fn render_welcome(template: &str, tags: &[(&str, &str)]) -> Vec<Text> {
     let replaced = replace_braced_tags(template, tags);
     render_plain_lines(&replaced)
+}
+
+/// Strips legacy color codes: digit and hex colors, formatting codes, and reset.
+pub fn strip_legacy_colors(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut chars = text.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c != '&' {
+            out.push(c);
+            continue;
+        }
+        let Some(&next) = chars.peek() else {
+            out.push('&');
+            continue;
+        };
+        if next == '#' {
+            let mut probe = chars.clone();
+            probe.next();
+            let hex: String = probe.by_ref().take(6).collect();
+            if hex.len() == 6 && hex.bytes().all(|b| b.is_ascii_hexdigit()) {
+                chars.next();
+                for _ in 0..6 {
+                    chars.next();
+                }
+                continue;
+            }
+            out.push('&');
+            continue;
+        }
+        let lower = next.to_ascii_lowercase();
+        if matches!(lower, '0'..='9' | 'a'..='f' | 'k'..='o' | 'r') {
+            chars.next();
+            continue;
+        }
+        out.push('&');
+    }
+    out
+}
+
+/// Renders a template as plain text without color codes.
+pub fn render_plain(template: &str, placeholders: &[(&str, &str)]) -> String {
+    strip_legacy_colors(&replace_percent_tags(template, placeholders))
+}
+
+/// Extracts the visible words from a [`Text`], suitable for console output.
+pub fn text_plain(text: &Text) -> String {
+    if !text.is_json() {
+        return text.as_str().to_owned();
+    }
+    let mut out = String::new();
+    let mut rest = text.as_str();
+    while let Some(index) = rest.find("\"text\"") {
+        let after_key = &rest[index + 6..];
+        let after_key = after_key.trim_start();
+        let Some(after_colon) = after_key.strip_prefix(':') else {
+            rest = after_key;
+            continue;
+        };
+        let after_colon = after_colon.trim_start();
+        let Some(quoted) = after_colon.strip_prefix('"') else {
+            rest = after_colon;
+            continue;
+        };
+        let (decoded, consumed) = decode_json_string(quoted);
+        out.push_str(&decoded);
+        rest = &quoted[consumed..];
+    }
+    out
+}
+
+fn decode_json_string(input: &str) -> (String, usize) {
+    let mut out = String::new();
+    let mut chars = input.char_indices().peekable();
+    while let Some((index, c)) = chars.next() {
+        match c {
+            '"' => return (out, index + 1),
+            '\\' => match chars.next().map(|(_, escaped)| escaped) {
+                Some('n') => out.push('\n'),
+                Some('r') => out.push('\r'),
+                Some('t') => out.push('\t'),
+                Some('b') => out.push('\u{0008}'),
+                Some('f') => out.push('\u{000c}'),
+                Some('u') => {
+                    let hex: String = chars.by_ref().take(4).map(|(_, h)| h).collect();
+                    if let Some(ch) = u32::from_str_radix(&hex, 16).ok().and_then(char::from_u32) {
+                        out.push(ch);
+                    }
+                }
+                Some(other) => out.push(other),
+                None => break,
+            },
+            other => out.push(other),
+        }
+    }
+    (out, input.len())
 }
 
 fn render_plain_lines(text: &str) -> Vec<Text> {

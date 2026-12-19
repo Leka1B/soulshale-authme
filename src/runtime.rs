@@ -292,7 +292,8 @@ pub fn reply_lines(sender: Sender, lines: &[Text]) {
                 let _ = Player::new(uuid).send(line.clone());
             }
             Sender::Console | Sender::CommandBlock(_, _) | Sender::Entity(_) => {
-                soulshale_plugin::raw::log(soulshale_plugin::abi::log_level::INFO, line.as_str());
+                let plain = crate::messages::text_plain(line);
+                soulshale_plugin::raw::log(soulshale_plugin::abi::log_level::INFO, &plain);
             }
         }
     }
@@ -536,6 +537,16 @@ pub fn submit_login(shared: &Arc<Shared>, player: PlayerId, password: String) {
                 success.auth.salt = salt;
             }
         }
+        let account_names = match &decision {
+            LoginDecision::Success(success) if success.effects.display_other_accounts => {
+                let conn = shared_bg
+                    .db
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                crate::store::accounts_by_ip(&conn, &ip_bg).unwrap_or_default()
+            }
+            _ => Vec::new(),
+        };
         drop(permit);
         if let LoginDecision::Success(success) = &decision {
             persist_login_row(&shared_bg, &settings_bg, &name_bg, success);
@@ -550,6 +561,7 @@ pub fn submit_login(shared: &Arc<Shared>, player: PlayerId, password: String) {
                 &name_bg,
                 &ip_bg,
                 decision,
+                account_names,
             );
             Ok(())
         });
@@ -594,6 +606,7 @@ fn apply_login_decision(
     name: &str,
     ip: &str,
     decision: LoginDecision,
+    accounts: Vec<String>,
 ) {
     if !is_current(shared, player, generation) {
         return;
@@ -647,7 +660,7 @@ fn apply_login_decision(
         }
         LoginDecision::Success(success) => {
             clear_failure_counter(shared, ip);
-            apply_login_success(shared, ctx, player, generation, *success, None);
+            apply_login_success(shared, ctx, player, generation, *success, None, accounts);
         }
     }
 }
@@ -660,6 +673,7 @@ pub fn apply_login_success(
     generation: u64,
     success: LoginSuccess,
     join_location: Option<StoredLocation>,
+    accounts: Vec<String>,
 ) {
     let settings = settings_of(shared);
     let existing_join = {
@@ -727,31 +741,76 @@ pub fn apply_login_success(
         send_welcome(shared, player);
     }
     if success.effects.display_other_accounts {
-        let ip = shared
+        display_other_accounts(shared, player, &accounts);
+    }
+}
+
+fn display_other_accounts(shared: &Shared, player: PlayerId, accounts: &[String]) {
+    if accounts.len() <= 1 {
+        return;
+    }
+    let (player_name, online_names) = {
+        let online = shared
             .online
             .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .get(&player)
-            .map(|state| state.ip.clone())
-            .unwrap_or_default();
-        let names = {
-            let conn = shared
-                .db
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            crate::store::accounts_by_ip(&conn, &ip).unwrap_or_default()
-        };
-        let others = names.len().saturating_sub(1);
-        if others > 0 {
-            let count = others.to_string();
-            send_message(
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        (
+            online
+                .get(&player)
+                .map(|state| state.name.clone())
+                .unwrap_or_default(),
+            online
+                .values()
+                .map(|state| state.name.clone())
+                .collect::<Vec<_>>(),
+        )
+    };
+    if player_name.is_empty() {
+        return;
+    }
+    let formatted = accounts
+        .iter()
+        .map(|name| {
+            if let Some(display) = online_names
+                .iter()
+                .find(|online| online.eq_ignore_ascii_case(name))
+            {
+                format!("&a{display}&7")
+            } else {
+                name.clone()
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(", ");
+    let list_line = Text::mini(&crate::messages::legacy_colors_to_markup(&format!(
+        "&7{formatted}."
+    )));
+    let total = accounts.len().to_string();
+    let online_players = Player::online().unwrap_or_default();
+    for online_player in online_players {
+        let target = PlayerId(online_player.uuid());
+        if target == player
+            && has_permission(shared, target, crate::model::perm::PLAYER_SEE_OWN_ACCOUNTS)
+        {
+            for line in render_for(
                 shared,
-                player,
+                Some(target),
                 "misc.accounts_owned_self",
-                &[("%count", &count)],
-            );
-            let list = names.join(", ");
-            let _ = list;
+                &[("%count", &total)],
+            ) {
+                let _ = online_player.send(line);
+            }
+            let _ = online_player.send(list_line.clone());
+        } else if has_permission(shared, target, crate::model::perm::ADMIN_SEE_OTHER_ACCOUNTS) {
+            for line in render_for(
+                shared,
+                Some(target),
+                "misc.accounts_owned_other",
+                &[("%name", &player_name), ("%count", &total)],
+            ) {
+                let _ = online_player.send(line);
+            }
+            let _ = online_player.send(list_line.clone());
         }
     }
 }
@@ -849,6 +908,7 @@ pub fn submit_register(
         });
         drop(permit);
         let mut auto_login: Option<LoginSuccess> = None;
+        let mut auto_accounts: Vec<String> = Vec::new();
         if let RegisterDecision::Success(success) = &decision {
             let conn = shared_bg
                 .db
@@ -877,6 +937,14 @@ pub fn submit_register(
                     auth::complete_login(&settings_bg, &name, &ip, &login_request, now_ms(), true);
                 if let LoginDecision::Success(login) = login {
                     persist_login_row(&shared_bg, &settings_bg, &name, &login);
+                    if login.effects.display_other_accounts {
+                        let conn = shared_bg
+                            .db
+                            .lock()
+                            .unwrap_or_else(std::sync::PoisonError::into_inner);
+                        auto_accounts =
+                            crate::store::accounts_by_ip(&conn, &ip).unwrap_or_default();
+                    }
                     auto_login = Some(*login);
                 }
             }
@@ -941,7 +1009,13 @@ pub fn submit_register(
                             }
                             if let Some(login) = auto_login {
                                 apply_login_success(
-                                    &shared_bg, ctx, player, generation, login, None,
+                                    &shared_bg,
+                                    ctx,
+                                    player,
+                                    generation,
+                                    login,
+                                    None,
+                                    auto_accounts,
                                 );
                             }
                         }
@@ -1274,9 +1348,27 @@ pub fn force_login(shared: &Arc<Shared>, player: PlayerId) {
         if let LoginDecision::Success(success) = &login {
             persist_login_row(&shared_bg, &settings, &name, success);
         }
+        let account_names = match &login {
+            LoginDecision::Success(success) if success.effects.display_other_accounts => {
+                let conn = shared_bg
+                    .db
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                crate::store::accounts_by_ip(&conn, &ip).unwrap_or_default()
+            }
+            _ => Vec::new(),
+        };
         let _ = scheduler::run_on(Owner::of_entity(player.uuid()), 0, move |ctx| {
             apply_login_decision(
-                &shared_bg, ctx, player, generation, &settings, &name, &ip, login,
+                &shared_bg,
+                ctx,
+                player,
+                generation,
+                &settings,
+                &name,
+                &ip,
+                login,
+                account_names,
             );
             Ok(())
         });

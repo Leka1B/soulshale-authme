@@ -460,6 +460,16 @@ fn handle_join(
             if let auth::LoginDecision::Success(success) = &login {
                 persist_session_resume(&shared_bg, &settings_bg, &name_bg, success);
             }
+            let session_accounts = match &login {
+                auth::LoginDecision::Success(success) if success.effects.display_other_accounts => {
+                    let conn = shared_bg
+                        .db
+                        .lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner);
+                    crate::store::accounts_by_ip(&conn, &ip_bg).unwrap_or_default()
+                }
+                _ => Vec::new(),
+            };
             let _ = scheduler::run_on(Owner::of_entity(uuid), 0, move |ctx| {
                 if !is_current(&shared_bg, player, generation) {
                     return Ok(());
@@ -478,7 +488,13 @@ fn handle_join(
                     );
                     if let auth::LoginDecision::Success(success) = login {
                         runtime::apply_login_success(
-                            &shared_bg, ctx, player, generation, *success, None,
+                            &shared_bg,
+                            ctx,
+                            player,
+                            generation,
+                            *success,
+                            None,
+                            session_accounts,
                         );
                     }
                 }

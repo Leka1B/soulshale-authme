@@ -394,14 +394,24 @@ def scenario_fresh(args: argparse.Namespace, checks: Checks) -> None:
 
         bot = Bot(args, "fresh")
         join(server, bot)
-        checks.require("new player prompted to register", bot.wait_text("/register", 15))
-
         mark = bot.mark()
         bot.say("/authme version")
-        time.sleep(0.3)
+        time.sleep(0.4)
         early = bot.texts(mark)
-        checks.check("quick-command window message or protection", any("too fast" in t or "authenticated" in t for t in early))
-        time.sleep(1.6)
+        checks.require("quick-command window message", any("too fast" in t for t in early), repr(early))
+        bot.close(0.5)
+        leave(server, bot)
+        bot = None
+        server.wait_for(lambda l: "Bot00000" in l and "left the game" in l, 10, max(0, server.mark() - 100))
+
+        bot = Bot(args, "fresh")
+        join(server, bot)
+        checks.require("new player prompted to register", bot.wait_text("/register", 15))
+        checks.check(
+            "dialog shown without chat fallback warning",
+            not any("show_dialog failed" in l for l in server.lines),
+        )
+        time.sleep(1.2)
         mark = bot.mark()
         bot.say("/authme version")
         time.sleep(0.4)
@@ -676,7 +686,13 @@ def scenario_admin(args: argparse.Namespace, checks: Checks) -> None:
 
         mark_server = server.mark()
         server.cmd("login not_a_player", 0.4)
-        checks.check("console player-only command reports player_only", any("only for players" in l.lower() for l in server.new_lines(mark_server)), str(server.new_lines(mark_server)[-3:]))
+        console_lines = [l.lower() for l in server.new_lines(mark_server)]
+        checks.check(
+            "console player-only command reports player_only",
+            sum(("only for players" in l) + ("player only" in l) for l in console_lines) == 1
+            and any("player only" in l and "/authme forcelogin" in l for l in console_lines),
+            str(server.new_lines(mark_server)[-3:]),
+        )
 
         mark = bot.mark()
         bot.say("/authme lastlogin Bot00000")

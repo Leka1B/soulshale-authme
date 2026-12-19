@@ -28,9 +28,9 @@ commands, verification assets).
 | --- | --- | --- |
 | Formatting | `cargo fmt --check` | passed |
 | Lints | `cargo clippy --locked --all-targets -- -D warnings` | passed |
-| Unit and fixture tests | `cargo test --locked` | passed: 103 tests, 0 failed (31 + 49 + 4 + 13 + 6 across 5 test binaries) |
+| Unit and fixture tests | `cargo test --locked` | passed: 106 tests, 0 failed (32 + 49 + 4 + 15 + 6 across 5 test binaries) |
 | Dependency policy (bans, licenses, sources) | `cargo deny check bans licenses sources` | passed (`bans ok, licenses ok, sources ok`; duplicate-version warnings only) |
-| Dependency policy (advisories) | `cargo deny --config <local-db config> check advisories` | passed against local RustSec cache after upgrading `rusqlite` 0.32.1 -> 0.41.1 / `libsqlite3-sys` 0.30.1 -> 0.39.1 (fixed RUSTSEC-2026-0459, bundled SQLite < 3.54.0). Plain `cargo deny check` could not fetch the remote advisory DB from this host (`Recv failure: Connection was reset`), so advisories were checked offline against the cached DB. |
+| Dependency policy (advisories) | `cargo deny --config <temp copy with db-path> check advisories` | passed (`advisories ok`) against the local RustSec clone after upgrading `rusqlite` 0.32.1 -> 0.41.1 / `libsqlite3-sys` 0.30.1 -> 0.39.1 (fixed RUSTSEC-2026-0459, bundled SQLite < 3.54.0). Plain `cargo deny check` could not fetch the remote advisory DB from this host (`Recv failure: Connection was reset`), so advisories were checked offline against the cached DB. |
 | Release build (local host) | `cargo build --release --locked --target x86_64-pc-windows-msvc` | passed |
 | Package (local host target) | `python scripts/package.py --built` | passed; `dist/authme-1.0.0.soul` (Windows target only; the five-target release archive is built by CI and was not built locally) |
 
@@ -47,25 +47,25 @@ commands, verification assets).
 Final release archive record (local Windows target build):
 
 - Archive path: `dist/authme-1.0.0.soul`
-- Size: 2,409,964 bytes
-- SHA-256: `9bc9db448f3d95a4b5db635ff0fdd1d96d7a6e0fb9702053591b8a91859023c9`
+- Size: 2,416,763 bytes
+- SHA-256: `7b18e9f10865159f8d4c0fffca62d59d82452306e0a5012c3cf9e028acc59f34`
 - Contents: `plugin.toml` (355 B), `LICENSE` (35,149 B), `NOTICE` (855 B),
-  `native/x86_64-pc-windows-msvc/soulshale_authmereloaded.dll` (5,804,544 B)
+  `native/x86_64-pc-windows-msvc/soulshale_authmereloaded.dll` (5,823,488 B)
 - Zip integrity: `testzip()` returned `None`
-- Server log (`docker/work/logs/fresh-1-server.log`): `[08:47:42] Loading plugin authme 1.0.0`,
-  `[08:47:42] Enabled plugin authme 1.0.0`, `[08:48:20] Disabling plugin authme`
+- Server log (`docker/work/logs/fresh-1-server.log`): `[09:20:34] Loading plugin authme 1.0.0`,
+  `[09:20:35] Enabled plugin authme 1.0.0`, `[09:21:34] Disabling plugin authme`
 
 ## Real-server scenarios (final package)
 
 Command: `python docker/verify.py all --mode local --package dist/authme-1.0.0.soul`
-Logs: `docker/work/logs/`. Total run time for the final run: 231 s. Result: **83 checks passed, 0 failed**.
+Logs: `docker/work/logs/`. Total run time: 251 s. Result: **84 checks passed, 0 failed**.
 
 | Scenario | What it covered | Checks | Result |
 | --- | --- | --- | --- |
-| Fresh server | plugin loads/enables, default config generated, new-player register prompt, quick-command window, command/chat protection, registration auto-login, logout, wrong-password rejection, login, session resume after restart, logout revokes session | 17 | passed |
+| Fresh server | plugin loads/enables, default config generated, quick-command window kick, new-player register prompt without dialog fallback warning, command/chat protection, registration auto-login, logout, wrong-password rejection, login, session resume after restart, logout revokes session | 18 | passed |
 | Restart persistence | accounts, sessions, quit location, spawn/first spawn (`spawn.yml`) survive stop/start, spawn command accepted | 15 | passed |
 | Legacy migration | fixture DB SHA256/BCRYPT/MD5 rows for `password`, plugin loads migrated data, `config.toml` + `MIGRATION-REPORT.txt` written, DB/spawn/welcome/messages copied, mapped sessions/restrictions/registration/security/messages/quick-commands, SHA256/MD5/BCRYPT logins, MD5/BCRYPT rehashed to `$SHA$` (SHA256) | 29 | passed |
-| Admin commands and permissions | unauthenticated and non-op denials, op `version`/`accounts`/`setspawn`/`reload`/`lastlogin`, console player-only message, `spawn.yml` creation | 12 | passed |
+| Admin commands and permissions | unauthenticated and non-op denials, op `version`/`accounts`/`setspawn`/`reload`/`lastlogin`, single console player-only message, `spawn.yml` creation | 12 | passed |
 | Reload | `config.toml` and edited message file take effect after console reload, malformed reload reports an error and keeps previous settings | 10 | passed |
 
 Migration note: on this Windows host `plugins/AuthMe` and `plugins/authme` are the same directory
@@ -87,7 +87,7 @@ every protection event. Coverage is:
 | `PLAYER_CUSTOM_CLICK` payload parsing and login/register handling | Unit tests in `dialog.rs` (escaped quotes, single quotes, numbers, nested values, malformed SNBT) | not driven end to end |
 | Chat prompt fallback when `show_dialog` fails | Fallback branch in `dialog.rs`/`events.rs`; warning path unit-observable only | chat prompts observed on real server; failure-injection fallback not triggered |
 | Full protection event matrix (block, inventory, item, combat, food/air, teleport causes, respawn) | Unit tests plus targeted checks | chat/command/movement spot checks only in fresh scenario |
-| Message catalog fallback, locales, legacy colors, single-pass placeholders, help files | Unit tests on rendered components | edited-message reload checked; component rendering not asserted in bot scenario |
+| Message catalog fallback, locales, legacy colors, single-pass placeholders, plain-text console output, help files | Unit tests on rendered components and plain text | edited-message reload checked; console replies observed as plain text; component rendering not asserted in bot scenario |
 | All 33 hash algorithms and corrupted-hash negatives | `tests/hash_compat.rs` with `tests/fixtures/hashes.json` | SHA256, MD5, BCRYPT exercised in migration scenario |
 | Config mapping edge cases, invalid config/reload errors, tempban counters, hook conditions | Unit tests (`tests/config_messages.rs`, `tests/auth_core.rs`) | one valid and one malformed reload checked |
 | Rejected hashes (`CUSTOM`, `TWO_FACTOR`), non-SQLITE backend refusal | Unit tests (`tests/hash_compat.rs`, `tests/config_messages.rs`, `src/settings.rs`) | not triggered on real server |

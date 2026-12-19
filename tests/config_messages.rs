@@ -14,7 +14,8 @@ use std::path::{Path, PathBuf};
 
 use soulshale_authmereloaded::hash::HashAlgorithm;
 use soulshale_authmereloaded::messages::{
-    Catalog, legacy_colors_to_markup, locale_code, render_lines, render_welcome,
+    Catalog, legacy_colors_to_markup, locale_code, render_lines, render_plain, render_welcome,
+    strip_legacy_colors, text_plain,
 };
 use soulshale_authmereloaded::migrate::{parse_commands_yml, parse_legacy_config, prepare};
 use soulshale_authmereloaded::settings::{
@@ -593,6 +594,50 @@ fn placeholders_are_single_pass_and_nl_splits_lines() {
     );
 
     assert!(render_lines("", &[]).is_empty());
+}
+
+#[test]
+fn plain_text_strips_legacy_codes_and_placeholders() {
+    assert_eq!(
+        strip_legacy_colors("&aHi &lbold&r &#ff8800hex &z <tag> \\"),
+        "Hi bold hex &z <tag> \\"
+    );
+    assert_eq!(
+        render_plain("&6Login %name%", &[("%name%", "Alex")]),
+        "Login Alex"
+    );
+    assert_eq!(
+        render_plain("&cLine&r %a% %b%", &[("%a%", "x"), ("%b%", "y")]),
+        "Line x y"
+    );
+    let catalog = Catalog::default();
+    assert_eq!(
+        catalog.plain_message("command.player_only", None, &[]),
+        "This command is only for players."
+    );
+    assert_eq!(
+        catalog.plain_message("dialog.login.title", None, &[]),
+        "Login"
+    );
+}
+
+#[test]
+fn text_plain_extracts_visible_text_from_json_and_plain_text() {
+    assert_eq!(text_plain(&Text::plain("already plain")), "already plain");
+    assert_eq!(
+        text_plain(&Text::mini("<gold>Login</gold> <b>now</b>")),
+        "Login now"
+    );
+    let catalog = Catalog::default();
+    let lines = catalog.render(
+        "misc.accounts_owned_other",
+        None,
+        &[("%name%", "Alex \"A\""), ("%count%", "3")],
+    );
+    let joined = lines.iter().map(text_plain).collect::<Vec<_>>().join("\n");
+    assert_eq!(joined, "The player Alex \"A\" has 3 accounts:");
+    assert!(!joined.trim_start().starts_with('['));
+    assert!(!joined.contains("\"text\""));
 }
 
 #[test]

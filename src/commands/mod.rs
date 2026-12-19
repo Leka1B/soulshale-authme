@@ -55,6 +55,7 @@ fn register_permissions(load: &mut Load<crate::AuthMe, Concurrent>) -> Result<()
         perm::PLAYER_CHANGE_PASSWORD,
         perm::PLAYER_SEE_OWN_ACCOUNTS,
         perm::PLAYER_CAN_BE_FORCED,
+        perm::PLAYER_QUICK_COMMANDS,
     ] {
         load.permission(node, PermissionDefault::True)?;
     }
@@ -186,7 +187,6 @@ pub fn require_player(
     if let Some(player) = sender_player(sender) {
         return Some(player);
     }
-    runtime::reply(shared, sender, "command.player_only", &[]);
     if let Some(alternative) = alternative {
         runtime::reply(
             shared,
@@ -194,6 +194,8 @@ pub fn require_player(
             "command.player_only_alternative",
             &[("alternative", alternative)],
         );
+    } else {
+        runtime::reply(shared, sender, "command.player_only", &[]);
     }
     None
 }
